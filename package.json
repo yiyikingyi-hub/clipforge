@@ -25,8 +25,8 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "test": "node --test test/*.test.mjs",
-    "test:verbose": "node --test --test-reporter=spec test/*.test.mjs",
+    "test": "node --test",
+    "test:verbose": "node --test --test-reporter=spec",
     "studio": "node ./bin/clipforge.mjs studio",
     "demo": "node ./bin/clipforge.mjs build ./examples/sample-brief.md --out ./dist-demo --template hook-pain-solution --aspect 9:16",
     "check:pack": "npm pack --dry-run"
