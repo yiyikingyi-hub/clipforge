@@ -6,6 +6,7 @@
 
 import { getAspectPreset } from '../director/templates.mjs';
 import { matchAssetsToStoryboard } from './matcher.mjs';
+import { snapMsToNearestBeat } from '../ingest/beat-detector.mjs';
 
 /**
  * Split a scene's spoken narration into punchy, short-form subtitle chunks (1.2s - 2.8s each).
@@ -57,9 +58,10 @@ export function chunkNarrationForSubtitles(narration, lang = 'zh') {
 
 /**
  * Build a full multi-track Timeline IR from a storyboard and optional media index.
+ * Supports optional BGM beat-onset snapping (`options.beatAnalysis`) so cut points land cleanly on beats.
  * @param {object} storyboard
  * @param {object | null} [mediaIndex]
- * @param {{ aspect?: string, subtitleTheme?: string, bgmVolumeDb?: number }} [options]
+ * @param {{ aspect?: string, subtitleTheme?: string, bgmVolumeDb?: number, beatAnalysis?: { bpm: number, beatsMs: number[], mode?: string } | null }} [options]
  */
 export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
   const aspectPreset = getAspectPreset(options.aspect || '9:16');
@@ -74,12 +76,27 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
 
   let cursorMs = 0;
   const sfxPool = matchResult.sfxAssets || [];
+  const beatAnalysis = options.beatAnalysis || null;
+  const beatsMs = Array.isArray(beatAnalysis?.beatsMs) ? beatAnalysis.beatsMs : [];
+  let snappedCuts = 0;
 
   for (let sIdx = 0; sIdx < (storyboard.scenes || []).length; sIdx++) {
     const scene = storyboard.scenes[sIdx];
-    const durationMs = Math.max(1200, Math.round((scene.estimatedDurationSec || 3.5) * 1000));
+    const baseDurationMs = Math.max(1200, Math.round((scene.estimatedDurationSec || 3.5) * 1000));
     const startMs = cursorMs;
-    const endMs = startMs + durationMs;
+    let endMs = startMs + baseDurationMs;
+    let beatSnapped = false;
+
+    if (beatsMs.length > 0) {
+      const snap = snapMsToNearestBeat(endMs, beatsMs, 420);
+      if (snap.beatMatched && snap.snappedMs - startMs >= 1200) {
+        endMs = snap.snappedMs;
+        beatSnapped = true;
+        snappedCuts++;
+      }
+    }
+
+    const durationMs = Math.max(1200, endMs - startMs);
     const assigned = assignmentByScene.get(scene.id);
 
     videoTrack.push({
@@ -90,6 +107,7 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
       startMs,
       endMs,
       durationMs,
+      beatSnapped,
       sourceType: assigned?.sourceType || 'kinetic-card',
       category: assigned?.category || 'graphic-card',
       subjectProfile: assigned?.subjectProfile || null,
@@ -188,8 +206,8 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
     : [];
 
   return {
-    version: '1.1.0',
-    generator: 'ClipForge/0.3.0',
+    version: '1.2.0',
+    generator: 'ClipForge/0.4.0',
     projectTitle: storyboard.title,
     language: storyboard.language || 'zh',
     templateId: storyboard.templateId,
@@ -199,6 +217,15 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
     totalDurationSec: Number((cursorMs / 1000).toFixed(3)),
     viralScore: storyboard.viralScore,
     titles: storyboard.titles,
+    beatSync: beatAnalysis
+      ? {
+          enabled: true,
+          bpm: beatAnalysis.bpm,
+          mode: beatAnalysis.mode || 'grid',
+          snappedCuts,
+          beatsMs: beatsMs.filter((b) => b <= cursorMs).slice(0, 240)
+        }
+      : { enabled: false, bpm: null, mode: null, snappedCuts: 0, beatsMs: [] },
     tracks: {
       video: videoTrack,
       voice: voiceTrack,

@@ -1,5 +1,5 @@
 /**
- * ClipForge — Open-source AI viral short-video engine (v0.3.0).
+ * ClipForge — Open-source AI viral short-video engine (v0.4.0).
  * Public programmatic API entry point.
  */
 
@@ -30,6 +30,27 @@ export {
   analyzeVideoVisualEvents,
   discoverWorkspace
 } from './ingest/subject-analyzer.mjs';
+
+export {
+  generateBeatGrid,
+  detectBeatsFromPcm,
+  detectAudioBeats,
+  snapMsToNearestBeat
+} from './ingest/beat-detector.mjs';
+
+export {
+  detectWhisperEngines,
+  buildLocalWhisperArgs,
+  transcribeViaApi,
+  transcribeToSrt
+} from './ingest/whisper-adapter.mjs';
+
+export {
+  computeFolderSignature,
+  processWorkspaceOnce,
+  scanAndProcessWatchDir,
+  startWorkspaceWatcher
+} from './cli/watcher.mjs';
 
 export {
   VIRAL_TEMPLATES,

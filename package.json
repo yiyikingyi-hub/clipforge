@@ -1,6 +1,6 @@
 {
   "name": "clipforge",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Open-source AI viral short-video engine: precision content & media ingest, viral script director, smart timeline & ASS dynamic subtitles, FFmpeg render pipeline, CapCut/Jianying draft export, and local Web Studio.",
   "type": "module",
   "main": "./src/index.mjs",
