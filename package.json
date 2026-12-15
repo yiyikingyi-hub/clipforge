@@ -1,0 +1,62 @@
+{
+  "name": "clipforge",
+  "version": "0.2.0",
+  "description": "Open-source AI viral short-video engine: precision content & media ingest, viral script director, smart timeline & ASS dynamic subtitles, FFmpeg render pipeline, CapCut/Jianying draft export, and local Web Studio.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "bin": {
+    "clipforge": "./bin/clipforge.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "types/",
+    "examples/",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:verbose": "node --test --test-reporter=spec test/*.test.mjs",
+    "studio": "node ./bin/clipforge.mjs studio",
+    "demo": "node ./bin/clipforge.mjs build ./examples/sample-brief.md --out ./dist-demo --template hook-pain-solution --aspect 9:16",
+    "check:pack": "npm pack --dry-run"
+  },
+  "keywords": [
+    "ai-video",
+    "video-editing",
+    "short-video",
+    "viral-video",
+    "ffmpeg",
+    "capcut",
+    "jianying",
+    "ass-subtitles",
+    "content-automation",
+    "timeline",
+    "cli",
+    "studio",
+    "zero-dependency"
+  ],
+  "author": "Yiyi <https://github.com/yiyikingyi-hub>",
+  "license": "MIT",
+  "homepage": "https://github.com/yiyikingyi-hub/clipforge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yiyikingyi-hub/clipforge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yiyikingyi-hub/clipforge/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
