@@ -1,0 +1,70 @@
+/**
+ * ClipForge — Open-source AI viral short-video engine.
+ * Public programmatic API entry point.
+ */
+
+export {
+  ingestContent,
+  ingestFromSource,
+  parseSrtContent,
+  coalesceSrtCues,
+  parseSrtTimestamp,
+  extractTextFromHtml,
+  scoreSegment,
+  extractKeywords,
+  detectLanguage
+} from './ingest/content-ingestor.mjs';
+
+export {
+  indexMediaDirectory,
+  probeBinary,
+  readImageDimensions,
+  detectSilenceSegments,
+  computeActiveSegments,
+  extractTagsFromPath
+} from './ingest/media-indexer.mjs';
+
+export {
+  VIRAL_TEMPLATES,
+  TEMPLATE_CATEGORIES,
+  ASPECT_PRESETS,
+  getTemplate,
+  getAspectPreset
+} from './director/templates.mjs';
+
+export {
+  resolveAiConfig,
+  requestStructuredJson,
+  synthesizeVoiceover,
+  parseJsonFromModel
+} from './director/llm-client.mjs';
+
+export {
+  directStoryboard,
+  directStoryboardOffline,
+  estimateSpokenDuration,
+  pickHighlightWords,
+  evaluateViralScore,
+  generateHookAlternatives,
+  buildPublishPack
+} from './director/script-director.mjs';
+
+export { matchAssetsToStoryboard } from './editor/matcher.mjs';
+export { buildTimeline, chunkNarrationForSubtitles } from './editor/timeline.mjs';
+export {
+  SUBTITLE_THEMES,
+  generateSrt,
+  generateAss,
+  formatSrtTime,
+  formatAssTime,
+  stylizeAssLine
+} from './editor/subtitle-engine.mjs';
+
+export {
+  compileFfmpegPlan,
+  executeFfmpegRender,
+  escapeFfmpegFilterPath
+} from './exporter/ffmpeg-compiler.mjs';
+
+export { buildCapCutDraft, writeCapCutDraft } from './exporter/capcut-exporter.mjs';
+export { createStudioServer, writeProjectBundle } from './studio/server.mjs';
