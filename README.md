@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./docs/assets/hero-banner.svg" alt="ClipForge — AI Precision Ingest & Viral Short-Video Editing Engine" width="100%" />
+</p>
+
 # ClipForge
 
 <p align="center">

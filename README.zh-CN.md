@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./docs/assets/hero-banner.svg" alt="ClipForge — 开源 AI 爆款短视频高精度采集与自动剪辑引擎" width="100%" />
+</p>
+
 # ClipForge
 
 <p align="center">

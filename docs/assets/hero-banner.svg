@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 460" width="1280" height="460" role="img" aria-label="ClipForge — AI Precision Ingest &amp; Viral Short-Video Editing Engine">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070a10"/>
+      <stop offset="50%" stop-color="#0d1424"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <radialGradient id="glowBlue" cx="25%" cy="15%" r="55%">
+      <stop offset="0%" stop-color="#2f81f7" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#2f81f7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowPurple" cx="80%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#a371f7" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#a371f7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold" cx="62%" cy="88%" r="45%">
+      <stop offset="0%" stop-color="#f5c542" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#f5c542" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2f81f7"/>
+      <stop offset="52%" stop-color="#a371f7"/>
+      <stop offset="100%" stop-color="#f5c542"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#f5c542"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#94a3b8" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+    <clipPath id="round">
+      <rect x="0" y="0" width="1280" height="460" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#round)">
+    <rect width="1280" height="460" fill="url(#bg)"/>
+    <rect width="1280" height="460" fill="url(#grid)"/>
+    <rect width="1280" height="460" fill="url(#glowBlue)"/>
+    <rect width="1280" height="460" fill="url(#glowPurple)"/>
+    <rect width="1280" height="460" fill="url(#glowGold)"/>
+
+    <!-- Subtle outer border -->
+    <rect x="1" y="1" width="1278" height="458" rx="17" fill="none" stroke="#30363d" stroke-width="1.5"/>
+
+    <!-- Left Column: Brand & Value Proposition -->
+    <g transform="translate(64, 62)">
+      <rect x="0" y="0" width="44" height="44" rx="11" fill="url(#brandGrad)"/>
+      <text x="22" y="29" text-anchor="middle" fill="#070a10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="900">CF</text>
+
+      <rect x="58" y="8" width="236" height="28" rx="14" fill="#121721" stroke="#30363d"/>
+      <circle cx="74" cy="22" r="4" fill="#3fb950"/>
+      <text x="86" y="26" fill="#919cb0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">v0.2.0 · Zero-Deps · Node 20+</text>
+
+      <text x="0" y="108" fill="url(#titleGrad)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="56" font-weight="900" letter-spacing="-1.2">ClipForge</text>
+
+      <text x="0" y="148" fill="#cbd5e1" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="20" font-weight="600">AI Precision Ingest &amp; Viral Short-Video Editing Engine</text>
+      <text x="0" y="178" fill="#8b949e" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, sans-serif" font-size="15">Articles / SRT / Footage → 6 Viral Templates → Dynamic ASS → FFmpeg MP4 &amp; CapCut Draft</text>
+
+      <!-- Feature Pills -->
+      <g transform="translate(0, 212)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700">
+        <rect x="0" y="0" width="144" height="34" rx="8" fill="#161b22" stroke="#2f81f7" stroke-opacity="0.55"/>
+        <text x="72" y="21" text-anchor="middle" fill="#79c0ff">⚡ 5ms Pipeline</text>
+
+        <rect x="156" y="0" width="154" height="34" rx="8" fill="#161b22" stroke="#f5c542" stroke-opacity="0.55"/>
+        <text x="233" y="21" text-anchor="middle" fill="#f5c542">🎬 6 Viral Templates</text>
+
+        <rect x="322" y="0" width="166" height="34" rx="8" fill="#161b22" stroke="#3fb950" stroke-opacity="0.55"/>
+        <text x="405" y="21" text-anchor="middle" fill="#56d364">📦 CapCut + FFmpeg</text>
+
+        <rect x="0" y="46" width="192" height="34" rx="8" fill="#161b22" stroke="#a371f7" stroke-opacity="0.55"/>
+        <text x="96" y="67" text-anchor="middle" fill="#d2a8ff">🖥 Built-in Web Studio</text>
+
+        <rect x="204" y="46" width="284" height="34" rx="8" fill="#161b22" stroke="#30363d"/>
+        <text x="346" y="67" text-anchor="middle" fill="#c9d1d9">BYOK OpenAI / DeepSeek / Ollama / Offline</text>
+      </g>
+
+      <!-- CLI command preview -->
+      <g transform="translate(0, 314)">
+        <rect x="0" y="0" width="488" height="38" rx="8" fill="#090d13" stroke="#30363d"/>
+        <text x="16" y="24" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">$</text>
+        <text x="32" y="24" fill="#e6edf3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">clipforge build ./brief.md --aspect 9:16 --render</text>
+      </g>
+    </g>
+
+    <!-- Right Column: Stylized Studio & 9:16 Stage Mockup -->
+    <g transform="translate(650, 44)">
+      <!-- Studio Window Frame -->
+      <rect x="0" y="0" width="566" height="372" rx="14" fill="#121721" fill-opacity="0.92" stroke="#30363d" stroke-width="1.2"/>
+      <rect x="0" y="0" width="566" height="34" rx="14" fill="#0b0f17"/>
+      <rect x="0" y="20" width="566" height="14" fill="#0b0f17"/>
+      <line x1="0" y1="34" x2="566" y2="34" stroke="#21262d"/>
+      <circle cx="18" cy="17" r="5" fill="#f85149"/>
+      <circle cx="34" cy="17" r="5" fill="#f5c542"/>
+      <circle cx="50" cy="17" r="5" fill="#3fb950"/>
+      <text x="72" y="21" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">ClipForge Studio · http://127.0.0.1:4173</text>
+      <rect x="476" y="8" width="76" height="18" rx="9" fill="#162236" stroke="#2f81f7" stroke-opacity="0.5"/>
+      <text x="514" y="21" text-anchor="middle" fill="#79c0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">⚡ 4.8ms</text>
+
+      <!-- Multi-track Timeline Panel -->
+      <g transform="translate(18, 50)">
+        <rect x="0" y="0" width="332" height="142" rx="10" fill="#090d13" stroke="#21262d"/>
+        <text x="12" y="22" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">MULTI-TRACK TIMELINE IR (44.6s)</text>
+
+        <!-- Video Track -->
+        <text x="12" y="49" fill="#667085" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">VIDEO</text>
+        <rect x="52" y="37" width="66" height="18" rx="4" fill="#1f6feb" fill-opacity="0.45" stroke="#58a6ff" stroke-opacity="0.6"/>
+        <rect x="122" y="37" width="84" height="18" rx="4" fill="#1f6feb" fill-opacity="0.45" stroke="#58a6ff" stroke-opacity="0.6"/>
+        <rect x="210" y="37" width="108" height="18" rx="4" fill="#8957e5" fill-opacity="0.45" stroke="#bc8cff" stroke-opacity="0.6"/>
+
+        <!-- Voice Track -->
+        <text x="12" y="75" fill="#667085" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">VOICE</text>
+        <rect x="52" y="63" width="266" height="18" rx="4" fill="#a371f7" fill-opacity="0.28" stroke="#a371f7" stroke-opacity="0.5"/>
+
+        <!-- Subtitles Track -->
+        <text x="12" y="101" fill="#667085" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">SUBS</text>
+        <rect x="52" y="89" width="44" height="18" rx="4" fill="#f5c542" fill-opacity="0.28" stroke="#f5c542" stroke-opacity="0.55"/>
+        <rect x="100" y="89" width="56" height="18" rx="4" fill="#f5c542" fill-opacity="0.28" stroke="#f5c542" stroke-opacity="0.55"/>
+        <rect x="160" y="89" width="64" height="18" rx="4" fill="#f5c542" fill-opacity="0.28" stroke="#f5c542" stroke-opacity="0.55"/>
+        <rect x="228" y="89" width="90" height="18" rx="4" fill="#f5c542" fill-opacity="0.28" stroke="#f5c542" stroke-opacity="0.55"/>
+
+        <!-- BGM Track -->
+        <text x="12" y="127" fill="#667085" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">BGM</text>
+        <rect x="52" y="115" width="266" height="18" rx="4" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-opacity="0.5"/>
+
+        <!-- Playhead -->
+        <line x1="142" y1="34" x2="142" y2="136" stroke="#f85149" stroke-width="2"/>
+        <circle cx="142" cy="34" r="3.5" fill="#f85149"/>
+      </g>
+
+      <!-- KPI / Ingest Metrics Card -->
+      <g transform="translate(18, 206)">
+        <rect x="0" y="0" width="160" height="148" rx="10" fill="#090d13" stroke="#21262d"/>
+        <text x="12" y="24" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">VIRAL SCORE</text>
+        <text x="12" y="64" fill="#f5c542" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="36" font-weight="900">88</text>
+        <text x="64" y="64" fill="#667085" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">/100</text>
+        <rect x="12" y="78" width="136" height="6" rx="3" fill="#161b22"/>
+        <rect x="12" y="78" width="120" height="6" rx="3" fill="url(#brandGrad)"/>
+        <text x="12" y="106" fill="#919cb0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Hook: 3.2s · 6 Scenes</text>
+        <text x="12" y="124" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">19 Dynamic ASS Cues</text>
+
+        <rect x="172" y="0" width="160" height="148" rx="10" fill="#090d13" stroke="#21262d"/>
+        <text x="184" y="24" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">EXPORT TARGETS</text>
+        <text x="184" y="54" fill="#e6edf3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">✓ output.mp4 (H.264)</text>
+        <text x="184" y="76" fill="#e6edf3" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">✓ subtitles.ass / .srt</text>
+        <text x="184" y="98" fill="#79c0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">✓ CapCut Draft JSON</text>
+        <text x="184" y="120" fill="#a5d6ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">✓ render.ps1 / .sh</text>
+      </g>
+
+      <!-- 9:16 Vertical Phone Preview Mockup -->
+      <g transform="translate(366, 50)">
+        <rect x="0" y="0" width="182" height="304" rx="22" fill="#070a10" stroke="#3b4455" stroke-width="2"/>
+        <rect x="64" y="8" width="54" height="10" rx="5" fill="#161b22"/>
+        <rect x="10" y="24" width="162" height="3" fill="#f5c542"/>
+        <rect x="18" y="42" width="146" height="28" rx="6" fill="#0b1020" stroke="#f5c542" stroke-opacity="0.7"/>
+        <text x="91" y="60" text-anchor="middle" fill="#f5c542" font-family="-apple-system, PingFang SC, sans-serif" font-size="11.5" font-weight="800">10x 效率暴涨实测</text>
+
+        <rect x="44" y="114" width="94" height="18" rx="9" fill="#1f6feb" fill-opacity="0.35"/>
+        <text x="91" y="127" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">PUNCH-IN · 9:16</text>
+
+        <text x="91" y="158" text-anchor="middle" fill="#e6edf3" font-family="-apple-system, PingFang SC, sans-serif" font-size="13" font-weight="800">3s Golden Hook</text>
+
+        <text x="91" y="232" text-anchor="middle" fill="#ffffff" font-family="-apple-system, PingFang SC, sans-serif" font-size="13" font-weight="900">用 <tspan fill="#f5c542">ClipForge</tspan> 一键</text>
+        <text x="91" y="252" text-anchor="middle" fill="#ffffff" font-family="-apple-system, PingFang SC, sans-serif" font-size="13" font-weight="900">自动剪出<tspan fill="#38bdf8">爆款成片</tspan></text>
+
+        <rect x="20" y="278" width="142" height="4" rx="2" fill="#21262d"/>
+        <rect x="20" y="278" width="68" height="4" rx="2" fill="#58a6ff"/>
+      </g>
+    </g>
+  </g>
+</svg>
