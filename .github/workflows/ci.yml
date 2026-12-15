@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['20', '22']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Run full test suite
+        run: npm run test:verbose
+
+      - name: Smoke test CLI demo build
+        run: npm run demo
+
+      - name: Verify generated production artifacts
+        shell: bash
+        run: |
+          test -s dist-demo/storyboard.json
+          test -s dist-demo/timeline.json
+          test -s dist-demo/subtitles.ass
+          test -s dist-demo/subtitles.srt
+          test -s dist-demo/render.sh
+          test -s dist-demo/render.ps1
+          test -s dist-demo/capcut-draft/draft_content.json
+          test -s dist-demo/capcut-draft/draft_meta_info.json
