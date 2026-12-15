@@ -245,3 +245,67 @@ export function createStudioServer(options?: {
   url: string;
   close: () => Promise<void>;
 }>;
+
+export interface SubjectProfile {
+  hasPerson: boolean;
+  shotSize: 'closeup' | 'medium' | 'wide' | 'screen' | 'audio';
+  cameraAngle: 'front' | 'side' | 'over-shoulder' | 'top-down' | 'dynamic' | 'none';
+  energyLevel: 'high' | 'medium' | 'calm';
+  speechRatio: number;
+  recommendedRoles: string[];
+}
+
+export function classifyAssetSubject(asset: MediaAsset): MediaAsset & { category: string; subjectProfile: SubjectProfile };
+
+export function analyzeMediaSubjects(
+  mediaIndex: MediaIndex,
+  options?: { deepVideoProbe?: boolean }
+): Promise<MediaIndex & { subjectSummary: Record<string, unknown> }>;
+
+export function discoverWorkspace(
+  workspaceDir: string,
+  options?: { detectSilence?: boolean; deepVideoProbe?: boolean }
+): Promise<{
+  workspaceDir: string;
+  scriptFiles: string[];
+  brief: ContentBrief;
+  mediaIndex: MediaIndex & { subjectSummary: Record<string, unknown> };
+}>;
+
+export function buildFcpxml(timeline: TimelineIR): string;
+export function buildPremiereXml(timeline: TimelineIR): string;
+export function writeNleProjectFiles(
+  timeline: TimelineIR,
+  outDir: string
+): Promise<{ fcpxmlPath: string; premiereXmlPath: string }>;
+
+export function detectInstalledNles(): Promise<{
+  platform: string;
+  engines: Record<string, {
+    id: string;
+    name: string;
+    nameZh: string;
+    available: boolean;
+    executable: string | null;
+    draftRoot?: string | null;
+    exportFormat: string;
+    canAutoExecute: boolean;
+  }>;
+}>;
+
+export function syncDraftToLocalApp(
+  sourceDraftDir: string,
+  draftRoot: string,
+  projectTitle?: string,
+  options?: { dryRun?: boolean }
+): Promise<{ synced: boolean; dryRun: boolean; targetDir: string }>;
+
+export function invokeExternalNle(params: {
+  engine: 'ffmpeg' | 'jianying' | 'capcut' | 'resolve' | 'premiere' | 'shotcut' | 'custom';
+  bundle: Record<string, unknown>;
+  projectTitle?: string;
+  launch?: boolean;
+  dryRun?: boolean;
+  customExecutable?: string;
+  customArgs?: string[];
+}): Promise<Record<string, unknown>>;

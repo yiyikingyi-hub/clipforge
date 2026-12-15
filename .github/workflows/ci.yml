@@ -43,5 +43,7 @@ jobs:
           test -s dist-demo/subtitles.srt
           test -s dist-demo/render.sh
           test -s dist-demo/render.ps1
+          test -s dist-demo/timeline.fcpxml
+          test -s dist-demo/premiere-project.xml
           test -s dist-demo/capcut-draft/draft_content.json
           test -s dist-demo/capcut-draft/draft_meta_info.json

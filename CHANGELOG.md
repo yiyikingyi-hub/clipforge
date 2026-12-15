@@ -2,6 +2,18 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
+## [0.3.0] - 2026-12-15
+
+### Added
+- **Subject & Comprehensive Asset Recognition (`src/ingest/subject-analyzer.mjs`)**: Automatically classifies person/talking-head, portrait close-ups, action B-roll, screen demos, graphics, voiceovers, BGM, and SFX; infers shot size (`closeup` / `medium` / `wide` / `screen`), camera angle (`front` / `side` / `over-shoulder` / `top-down`), and energy level; optional FFmpeg scene-cut & black-frame avoidance probing.
+- **One-Command Auto-Edit Workspace (`clipforge auto <folder>`)**: Drop scripts/SRT + footage + BGM + SFX into one folder to auto-discover scripts, classify all subjects, sequence A-Roll/B-Roll cutaways with SFX transitions, and invoke your chosen editor.
+- **Multi-NLE Exporters & Bridge (`fcpxml-exporter.mjs` + `nle-bridge.mjs`)**:
+  - **FCPXML 1.10** (`timeline.fcpxml`) for DaVinci Resolve & Final Cut Pro;
+  - **XMEML v5** (`premiere-project.xml`) for Adobe Premiere Pro, Shotcut & Kdenlive;
+  - **Local NLE Auto-Detection (`clipforge engines`)**: Detects FFmpeg, Jianying Pro, CapCut, DaVinci Resolve, Adobe Premiere Pro, Shotcut, and Blender;
+  - **Safe Draft Sync & External Launch**: Safely copies drafts into a unique folder inside Jianying/CapCut draft roots, launches installed desktop NLEs, or runs custom external CLI hooks with `{timeline}`/`{fcpxml}`/`{capcutDir}` placeholders.
+- **Web Studio v0.3 Panels**: Added one-click mixed-folder auto-edit input, **Subject & Media Asset Library** tab, **External NLE Dispatch Center** tab, and live preview/download for `timeline.fcpxml` & `premiere-project.xml`.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

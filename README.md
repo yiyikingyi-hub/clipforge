@@ -34,11 +34,12 @@ Most automated video tools suffer from three fatal flaws: **heavy multi-GB Pytho
 
 | Capability | What ClipForge Does |
 | :--- | :--- |
-| **Precision Content & Media Ingest** | Ingests Markdown, TXT, URLs, and timestamped SRT transcripts; scores viral hook potential & numeric anchors; probes local video/image/audio via `ffprobe` (with zero-dependency PNG/JPEG/GIF/WebP header fallback) and supports silence-based jump-cut slicing. |
+| **Precision Content & Media Ingest** | Ingests Markdown, TXT, URLs, and timestamped SRT transcripts; scores viral hook potential & numeric anchors; probes local video/image/audio via `ffprobe` (with zero-dependency PNG/JPEG/GIF header fallback) and supports silence-based jump-cut slicing. |
 | **Viral Narrative Director** | **6 categorized retention templates** (`hook-pain-solution`, `listicle-fast`, `story-twist`, `product-launch`, `podcast-clip`, `versus-breakdown`), **3-style Viral Hook Switcher**, **Multi-Platform Publish Pack** (cover headlines, hashtags & pinned comment CTA), and Viral Readiness Score (0–100). Works with **any OpenAI-compatible LLM** **and works offline with zero API keys**. |
 | **Millisecond Multi-Track Timeline** | Aligns video clips, voiceover/TTS, BGM ducking, top hook banners, and short-form dynamic subtitles into a clean, inspectable Timeline IR. |
 | **Viral Dynamic ASS Subtitles** | Automatically respects platform safe areas (`9:16` TikTok/Douyin/Reels/Shorts, `16:9` YouTube/Bilibili, `1:1`), highlighting key numbers & power words in vivid color/scale. |
-| **Dual Export: MP4 + Editable Drafts** | Compiles full `FFmpeg` complex filtergraphs (Ken Burns motion, smart crop, ASS burn-in, `-14 LUFS` loudness normalization) **and** exports **CapCut / Jianying (`剪映`) compatible drafts** (`draft_content.json` + `draft_meta_info.json`) for visual fine-tuning. |
+| **Subject & A/B-Roll Auto-Editor** | Auto-discovers mixed folders (`clipforge auto <folder>`), classifies person talking-head, portrait close-ups, action B-roll, screen demos, BGM & SFX, and alternates A-Roll/B-Roll shots with transition SFX. |
+| **Multi-NLE Export & External Launch** | Compiles full `FFmpeg` MP4 filtergraphs AND exports **CapCut/Jianying drafts**, **DaVinci Resolve / FCP (`FCPXML 1.10`)**, and **Adobe Premiere Pro (`XMEML v5`)** — with local software auto-detection (`clipforge engines`), safe Jianying draft sync, external app launch, and custom CLI hooks. |
 | **Aurora Dark-Mode Web Studio** | Run `clipforge studio` for a GitHub-inspired frosted-glass NLE workspace with live 60fps device previewer, drag-and-drop file ingest, 4 creator presets, scene reorder/add/delete, live ASS/SRT/FFmpeg/CapCut code viewer + single-file download, and pre-compressed Gzip responses (`< 1ms` UI TTFB). |
 
 ---
@@ -117,10 +118,11 @@ node ./bin/clipforge.mjs studio --port 4173
 ```
 
 Open `http://127.0.0.1:4173` in your browser to:
-1. Paste any article, product brief, or SRT transcript (or drag & drop a local file / pick from 4 creator presets).
-2. Choose from 6 categorized viral templates, aspect ratio (`9:16`, `16:9`, `1:1`), dynamic ASS subtitle theme, and speech pacing.
-3. Review the **Viral Readiness Score (0–100)**, swap 3-style opening hooks in one click, and copy the **Multi-Platform Publish Pack**.
-4. Preview live in the **60fps device stage**, edit/reorder scenes, and export the full bundle (FFmpeg + CapCut/Jianying draft) or download individual files.
+1. Paste any article, product brief, or SRT transcript (or click **Load Sample**).
+2. Choose a viral template, aspect ratio (`9:16`, `16:9`, `1:1`), and dynamic ASS subtitle theme.
+3. Review the **Viral Readiness Score (0–100)** and platform-tailored title hooks.
+4. Inspect the **4-track timeline** (`VIDEO` / `VOICE` / `SUBS` / `BGM`) and edit any scene narration or duration live.
+5. Export the full production bundle (including CapCut/Jianying draft + FFmpeg scripts) in one click.
 
 ---
 
