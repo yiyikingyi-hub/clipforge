@@ -497,7 +497,7 @@ export function renderStudioHtml() {
     <div class="brand">
       <div class="brand-mark">CF</div>
       <span class="brand-title">ClipForge Studio</span>
-      <span class="brand-ver">v0.3.0</span>
+      <span class="brand-ver">v0.4.0</span>
     </div>
     <div class="topbar-right">
       <span id="pill-engine" class="badge"><i class="dot"></i> 初始化中</span>
@@ -574,6 +574,19 @@ export function renderStudioHtml() {
           <span id="speed-val" style="font-family:var(--mono);color:var(--fg-soft)">1.05x</span>
         </div>
         <input id="speech-rate" type="range" min="0.85" max="1.30" step="0.05" value="1.05" style="padding:0;accent-color:var(--fg)" />
+
+        <div class="section-lbl">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--fg-soft)">
+            <input id="beat-sync" type="checkbox" checked style="width:auto;accent-color:var(--fg)" />
+            <span>BGM 节拍卡点吸附</span>
+          </label>
+          <select id="beat-bpm" style="width:94px;padding:3px 6px;font-size:11px">
+            <option value="110">110 BPM</option>
+            <option value="120" selected>120 BPM</option>
+            <option value="128">128 BPM</option>
+            <option value="140">140 BPM</option>
+          </select>
+        </div>
 
         <div style="display:flex;gap:8px;margin-top:14px">
           <button class="btn btn-primary" id="btn-plan" style="flex:1">
@@ -932,7 +945,9 @@ export function renderStudioHtml() {
             template: state.selectedTemplate,
             aspect: state.selectedAspect,
             subtitleTheme: state.selectedTheme,
-            speechRate: Number($('speech-rate').value)
+            speechRate: Number($('speech-rate').value),
+            beatSync: $('beat-sync').checked,
+            bpm: Number($('beat-bpm').value)
           })
         });
         state.brief = data.brief;
@@ -1153,7 +1168,8 @@ export function renderStudioHtml() {
       $('m-avg').textContent = '平均 ' + storyboard.viralScore.avgShotDurationSec + 's/镜';
       $('m-scenes').textContent = storyboard.scenes.length + ' / ' + timeline.tracks.subtitles.length;
       $('cnt-scenes').textContent = storyboard.scenes.length;
-      $('tl-summary').textContent = timeline.aspect.id + ' · ' + timeline.totalDurationSec.toFixed(2) + 's';
+      const beatTag = timeline.beatSync?.enabled ? (' · ' + timeline.beatSync.bpm + ' BPM 卡点 ' + timeline.beatSync.snappedCuts + ' 镜') : '';
+      $('tl-summary').textContent = timeline.aspect.id + ' · ' + timeline.totalDurationSec.toFixed(2) + 's' + beatTag;
 
       const ms = timeline.matchSummary || {};
       $('m-assets').textContent = (ms.matchedMedia || 0) + '/' + (ms.totalScenes || 0);
@@ -1335,6 +1351,8 @@ export function renderStudioHtml() {
             aspect: state.selectedAspect,
             subtitleTheme: state.selectedTheme,
             speechRate: Number($('speech-rate').value),
+            beatSync: $('beat-sync').checked,
+            bpm: Number($('beat-bpm').value),
             assetsDir: $('assets-dir').value.trim() || undefined
           })
         });
@@ -1363,6 +1381,8 @@ export function renderStudioHtml() {
           storyboard: state.storyboard,
           aspect: state.selectedAspect,
           subtitleTheme: state.selectedTheme,
+          beatSync: $('beat-sync').checked,
+          bpm: Number($('beat-bpm').value),
           assetsDir: $('assets-dir').value.trim() || undefined
         })
       });

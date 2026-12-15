@@ -309,3 +309,42 @@ export function invokeExternalNle(params: {
   customExecutable?: string;
   customArgs?: string[];
 }): Promise<Record<string, unknown>>;
+
+export interface BeatAnalysis {
+  bpm: number;
+  beatsMs: number[];
+  energyPeakCount?: number;
+  mode: 'pcm-onset' | 'grid';
+  source?: string | null;
+}
+
+export function generateBeatGrid(durationSec: number, bpm?: number): BeatAnalysis;
+export function detectBeatsFromPcm(
+  pcmBuffer: Buffer,
+  options?: { sampleRate?: number; frameMs?: number; minBeatGapMs?: number; sensitivity?: number }
+): BeatAnalysis;
+export function detectAudioBeats(
+  audioPath: string | null,
+  options?: { durationSec?: number; fallbackBpm?: number; maxDurationSec?: number }
+): Promise<BeatAnalysis>;
+export function snapMsToNearestBeat(
+  targetMs: number,
+  beatsMs: number[],
+  maxShiftMs?: number
+): { snappedMs: number; beatMatched: boolean; deltaMs: number };
+
+export function detectWhisperEngines(): Promise<{
+  local: { available: boolean; preferred: string | null };
+  api: { available: boolean; baseUrl: string; model: string };
+}>;
+export function transcribeToSrt(
+  mediaPath: string,
+  options?: { outDir?: string; backend?: 'auto' | 'local' | 'api'; language?: string; model?: string }
+): Promise<{ transcribed: boolean; backend: string; mediaPath: string; srtPath: string | null; srtContent: string; reason?: string }>;
+
+export function processWorkspaceOnce(folderPath: string, options?: Record<string, unknown>): Promise<Record<string, unknown>>;
+export function scanAndProcessWatchDir(watchDir: string, options?: Record<string, unknown>): Promise<Array<Record<string, unknown>>>;
+export function startWorkspaceWatcher(
+  watchDir: string,
+  options?: Record<string, unknown>
+): Promise<{ watchDir: string; statePath: string; runScanNow: () => Promise<Array<Record<string, unknown>>>; stop: () => void }>;

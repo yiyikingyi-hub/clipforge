@@ -42,14 +42,22 @@ Most automated video tools force you into **multi-GB Python/CUDA stacks**, outpu
 
 **ClipForge** is built on pure Node.js (`0` runtime dependencies): drop a folder of raw footage and notes, and get a retention-structured **5-track timeline** ready for **FFmpeg**, **CapCut / Jianying**, **DaVinci Resolve**, **Final Cut Pro**, or **Adobe Premiere Pro**.
 
-| Feature | Typical AI Video Scripts | ClipForge v0.3 |
+| Feature | Typical AI Video Scripts | ClipForge v0.4 |
 | :--- | :--- | :--- |
-| **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+) |
-| **Subject & Footage Awareness** | Random clip concatenation | **Auto-classifies person close-ups, talking-head, B-roll, screen demos, BGM & SFX** |
-| **Editing Rhythm** | Flat slideshow pacing | **A-Roll ↔ B-Roll alternation, 6 viral templates, SFX transitions & silence jump-cuts** |
+| **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+, ~99 kB tarball) |
+| **Subject & Speech Awareness** | Random clip concatenation | **Auto-classifies person close-ups, talking-head, B-roll, screen demos, BGM & SFX + Whisper SRT** |
+| **Editing Rhythm** | Flat slideshow pacing | **BGM beat-onset snapping (`--beat-sync`), A/B-Roll alternation, 6 templates & SFX transitions** |
 | **Editability** | Black-box MP4 only | **Editable drafts: CapCut/Jianying + FCPXML 1.10 + Premiere XMEML v5 + FFmpeg** |
-| **External NLE Dispatch** | Manual copy/import | **Auto-detects installed NLEs, safely syncs drafts, launches apps or custom CLI hooks** |
+| **External NLE & Batch Watch** | Manual copy/import | **Auto-detects NLEs, syncs drafts, launches apps, custom CLI hooks & `clipforge watch`** |
 | **Offline & BYOK** | Hard-locked to paid cloud API | **Works 100% offline (~5ms) or BYOK OpenAI / DeepSeek / Qwen / Ollama** |
+
+---
+
+## Live Workflow Preview
+
+<p align="center">
+  <img src="./docs/assets/workflow-demo.svg" alt="ClipForge v0.4 Beat-Synced Multi-Track Pipeline" width="100%" />
+</p>
 
 ---
 
@@ -91,11 +99,14 @@ npm test
 Drop your script (`.md` / `.txt` / `.srt`), person shots, screen recordings, B-roll, BGM, and transition SFX into a single folder:
 
 ```bash
-# Auto-discover everything, build A/B-Roll timeline, sync to Jianying draft box & open
-node ./bin/clipforge.mjs auto ./my-shoot-folder --out ./dist --engine jianying --launch
+# Auto-discover everything, snap cuts to BGM beats, sync to Jianying draft box & open
+node ./bin/clipforge.mjs auto ./my-shoot-folder --out ./dist --beat-sync --engine jianying --launch
 
-# Or render a vertical 9:16 MP4 directly via FFmpeg
-node ./bin/clipforge.mjs auto ./my-shoot-folder --out ./dist --aspect 9:16 --engine ffmpeg --render
+# Unattended batch watch mode: drop new shoot folders to auto-edit automatically
+node ./bin/clipforge.mjs watch ./incoming-shoots --out ./rendered --beat-sync --engine ffmpeg
+
+# Auto-transcribe a raw talking-head video into SRT via local Whisper or OpenAI API
+node ./bin/clipforge.mjs transcribe ./host_talking.mp4 --language zh
 ```
 
 ### 3. Build from a Single Script or Article (Zero Footage Required)
@@ -163,7 +174,9 @@ npm run studio
 
 | Command | Description |
 | :--- | :--- |
-| `clipforge auto <folder>` | Auto-discover scripts + person/B-roll/BGM/SFX assets, build A/B-Roll timeline & invoke NLE |
+| `clipforge auto <folder>` | Auto-discover scripts + person/B-roll/BGM/SFX assets, optional `--beat-sync`/`--transcribe` & invoke NLE |
+| `clipforge watch <dir>` | Watch a root folder and auto-edit every new shoot subfolder automatically |
+| `clipforge transcribe <media>` | Transcribe speech video/audio to timestamped SRT (local Whisper CLI or OpenAI API) |
 | `clipforge build <source>` | Ingest Markdown/TXT/SRT/URL, direct storyboard & export all NLE formats |
 | `clipforge engines` | Detect locally installed editing engines & NLE paths |
 | `clipforge ingest <source>` | Run precision content & subject analysis without building |
@@ -222,10 +235,11 @@ await invokeExternalNle({ engine: 'jianying', bundle, projectTitle: storyboard.t
 - [x] Subject & person auto-recognition + A/B-Roll SFX timeline sequencing
 - [x] Multi-NLE exporters: FFmpeg, CapCut/Jianying, DaVinci Resolve (`FCPXML 1.10`) & Premiere Pro (`XMEML v5`)
 - [x] Local NLE auto-detection, safe draft sync & custom external CLI bridge
-- [ ] Audio beat-onset detection for beat-synced BGM cuts
-- [ ] Local Whisper / Faster-Whisper automatic speech-to-SRT adapter
+- [x] Audio beat-onset detection & BPM cut snapping (`--beat-sync`)
+- [x] Local Whisper / Faster-Whisper / whisper.cpp & OpenAI API speech-to-SRT adapter (`clipforge transcribe`)
+- [x] Unattended batch folder watch mode (`clipforge watch`)
 - [ ] Optional stock B-roll & semantic vector search plugin hooks
-- [ ] Batch watch mode for multi-video content pipelines
+- [ ] OpenTimelineIO (OTIO) exporter & community template marketplace
 
 ---
 

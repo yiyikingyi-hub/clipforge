@@ -44,11 +44,11 @@
 
       <rect x="54" y="6" width="248" height="28" rx="14" fill="#18181b" stroke="#27272a"/>
       <circle cx="70" cy="20" r="3.5" fill="#22c55e"/>
-      <text x="82" y="24" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">v0.3.0 · 0 Runtime Deps · MIT</text>
+      <text x="82" y="24" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">v0.4.0 · 0 Runtime Deps · MIT</text>
 
       <text x="0" y="104" fill="url(#titleGrad)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Inter, sans-serif" font-size="54" font-weight="800" letter-spacing="-1.5">ClipForge</text>
-      <text x="0" y="142" fill="#e4e4e7" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="19" font-weight="500">AI Subject Auto-Recognition &amp; Multi-NLE Video Editing Engine</text>
-      <text x="0" y="170" fill="#71717a" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14.5">One folder of footage &amp; scripts → A/B-Roll Timeline → FFmpeg · CapCut · Resolve · Premiere</text>
+      <text x="0" y="142" fill="#e4e4e7" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="19" font-weight="500">AI Subject Auto-Cut, Beat-Sync, Whisper &amp; Multi-NLE Engine</text>
+      <text x="0" y="170" fill="#71717a" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14.5">Raw footage &amp; scripts → Beat-Synced 5-Track IR → FFmpeg · CapCut · Resolve · Premiere</text>
 
       <!-- Minimalist Capability Pills -->
       <g transform="translate(0, 202)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">
@@ -56,23 +56,23 @@
         <text x="84" y="20" text-anchor="middle" fill="#e4e4e7">Subject &amp; A/B-Roll</text>
 
         <rect x="178" y="0" width="154" height="32" rx="8" fill="#18181b" stroke="#27272a"/>
-        <text x="255" y="20" text-anchor="middle" fill="#e4e4e7">FCPXML + XMEML</text>
+        <text x="255" y="20" text-anchor="middle" fill="#facc15">BGM Beat-Sync</text>
 
         <rect x="342" y="0" width="160" height="32" rx="8" fill="#18181b" stroke="#27272a"/>
-        <text x="422" y="20" text-anchor="middle" fill="#e4e4e7">CapCut / Jianying</text>
+        <text x="422" y="20" text-anchor="middle" fill="#e4e4e7">Whisper + Watch</text>
 
         <rect x="0" y="42" width="168" height="32" rx="8" fill="#18181b" stroke="#27272a"/>
-        <text x="84" y="62" text-anchor="middle" fill="#93c5fd">Dynamic ASS Subs</text>
+        <text x="84" y="62" text-anchor="middle" fill="#93c5fd">FCPXML + XMEML</text>
 
         <rect x="178" y="42" width="324" height="32" rx="8" fill="#18181b" stroke="#27272a"/>
-        <text x="340" y="62" text-anchor="middle" fill="#a1a1aa">Local Web Studio · Offline or Any OpenAI API</text>
+        <text x="340" y="62" text-anchor="middle" fill="#a1a1aa">CapCut / Jianying · Local Web Studio · Offline/BYOK</text>
       </g>
 
       <!-- Command Snippet -->
       <g transform="translate(0, 298)">
         <rect x="0" y="0" width="502" height="40" rx="9" fill="#09090b" stroke="#27272a"/>
         <text x="16" y="25" fill="#22c55e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">$</text>
-        <text x="32" y="25" fill="#f4f4f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">clipforge auto ./shoot-folder --engine jianying --launch</text>
+        <text x="32" y="25" fill="#f4f4f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">clipforge auto ./shoot --beat-sync --engine jianying --launch</text>
       </g>
     </g>
 

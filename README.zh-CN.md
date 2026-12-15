@@ -42,14 +42,22 @@
 
 **ClipForge** 基于纯 Node.js 20+ 构建（**0 第三方运行时依赖**）：只需丢入一个混合素材文件夹，即可自动识别人物、分镜、字幕与音效，产出标准 **5 轨时间轴**，并无缝交付给 **FFmpeg**、**剪映专业版 / CapCut**、**DaVinci Resolve** 或 **Adobe Premiere Pro**。
 
-| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.3 |
+| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.4 |
 | :--- | :--- | :--- |
-| **部署体积与依赖** | 2–5 GB Python + PyTorch | **零运行时依赖**（Node.js 20+ 克隆即用） |
-| **人物与素材识别** | 随机拼接，不懂镜头语言 | **自动识别人物特写、口播主镜、产品录屏、空镜、BGM 与 SFX** |
-| **剪辑节奏与字幕** | 呆板 PPT 式切换 | **A/B-Roll 交替混剪、6 大爆款模板、转场音效卡点、动态高亮 ASS 字幕** |
+| **部署体积与依赖** | 2–5 GB Python + PyTorch | **零运行时依赖**（Node.js 20+，打包仅 ~99 kB） |
+| **人物与语音识别** | 随机拼接，不懂镜头语言 | **自动识别人物特写、口播主镜、录屏、空镜、BGM/SFX + Whisper 自动转 SRT** |
+| **剪辑节奏与字幕** | 呆板 PPT 式切换 | **BGM 节拍卡点吸附（`--beat-sync`）、A/B-Roll 交替混剪、6 大模板与高亮 ASS 字幕** |
 | **二次精修能力** | 黑盒 MP4，改不了轨道 | **同步产出剪映草稿 + 达芬奇 FCPXML 1.10 + Premiere XMEML v5 + FFmpeg** |
-| **外部软件调用** | 手工导入繁琐 | **自动探测本机软件，安全同步剪映草稿箱，支持一键拉起或自定义 CLI 钩子** |
+| **外部软件与批量流水线** | 手工导入繁琐 | **探测本机软件、安全同步草稿、一键拉起、自定义 CLI 与 `clipforge watch` 无人值守批处理** |
 | **AI 与离线可用性** | 强绑定昂贵云端接口 | **无 API Key 也能 5ms 离线跑通；支持任意 OpenAI 兼容模型与 Ollama** |
+
+---
+
+## 动态工作流预览
+
+<p align="center">
+  <img src="./docs/assets/workflow-demo.svg" alt="ClipForge v0.4 节拍卡点与多软件调度演示" width="100%" />
+</p>
 
 ---
 
@@ -91,11 +99,14 @@ npm test
 把脚本（`.md` / `.txt` / `.srt`）、人物口播、人物特写、产品录屏、动作空镜、BGM 与转场音效放在同一个目录中：
 
 ```bash
-# 自动识别全部素材与脚本，安全写入本机剪映专业版草稿箱并自动打开
-node ./bin/clipforge.mjs auto ./my-shoot-folder --out ./dist --engine jianying --launch
+# 自动识别全部素材与脚本，开启 BGM 节拍卡点，安全写入本机剪映专业版草稿箱并打开
+node ./bin/clipforge.mjs auto ./my-shoot-folder --out ./dist --beat-sync --engine jianying --launch
 
-# 或直接调用本机 FFmpeg 渲染 9:16 竖屏成片
-node ./bin/clipforge.mjs auto ./my-shoot-folder --out ./dist --aspect 9:16 --engine ffmpeg --render
+# 24 小时批量监听目录：每拖入一个新拍摄文件夹即自动完成剪辑与导出
+node ./bin/clipforge.mjs watch ./incoming-shoots --out ./rendered --beat-sync --engine ffmpeg
+
+# 对纯口播视频自动调用本地 Whisper 或 API 听写为带时间戳 SRT
+node ./bin/clipforge.mjs transcribe ./host_talking.mp4 --language zh
 ```
 
 ### 3. 仅凭一篇文档 5 秒跑通全流水线
@@ -163,7 +174,9 @@ npm run studio
 
 | 命令 | 说明 |
 | :--- | :--- |
-| `clipforge auto <folder>` | 单目录全自动发现脚本 + 人物/空镜/BGM/SFX 素材，生成时间轴并调用外部软件 |
+| `clipforge auto <folder>` | 单目录全自动发现脚本 + 人物/空镜/BGM/SFX 素材，支持 `--beat-sync`/`--transcribe` 并调用外部软件 |
+| `clipforge watch <dir>` | 监听根目录，自动批量处理每一个拖入的新拍摄子目录 |
+| `clipforge transcribe <media>` | 调用本地 Whisper 或 OpenAI 兼容 API 将视频/音频自动听写为标准 SRT |
 | `clipforge build <source>` | 采集文章/脚本/SRT/URL，编排分镜并输出全生态工程文件 |
 | `clipforge engines` | 自动探测本机已安装的剪辑软件与草稿箱路径 |
 | `clipforge ingest <source>` | 单独分析文本与素材的人物/景别标签 |
@@ -194,10 +207,11 @@ node ./bin/clipforge.mjs auto ./my-shoot-folder --tts --engine ffmpeg --render
 - [x] 人物与全方位素材自动识别 + A/B-Roll 交替混剪与 SFX 音效轨
 - [x] 全生态导出：FFmpeg、剪映/CapCut、达芬奇（`FCPXML 1.10`）、Premiere（`XMEML v5`）
 - [x] 本机剪辑软件探测、安全草稿同步与自定义外部软件 CLI 桥接
-- [ ] BGM 节拍点自动检测与卡点切镜
-- [ ] 本地 Whisper / Faster-Whisper 自动语音转字幕适配器
+- [x] BGM 音频节拍点检测与卡点切镜（`--beat-sync`）
+- [x] 本地 Whisper / Faster-Whisper / whisper.cpp 与 API 语音转字幕（`clipforge transcribe`）
+- [x] 批量文件夹监听无人值守自动出片（`clipforge watch`）
 - [ ] 可选无版权空镜素材库与语义向量检索插件
-- [ ] 批量文件夹监听自动出片流水线
+- [ ] OpenTimelineIO (OTIO) 导出器与社区模板市场
 
 ---
 

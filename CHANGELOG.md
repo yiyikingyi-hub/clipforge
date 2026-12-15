@@ -2,6 +2,14 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
+## [0.4.0] - 2026-12-15
+
+### Added
+- **BGM Beat-Onset Detector & Cut Snapping (`src/ingest/beat-detector.mjs`)**: Decodes local BGM via FFmpeg to 8kHz mono PCM, computes half-wave rectified energy flux and adaptive peak picking to estimate BPM and beat timestamps, with deterministic BPM grid fallback; Timeline IR v1.2 snaps cut boundaries onto BGM beats (`--beat-sync`, `--bpm`).
+- **Whisper Speech-to-SRT Adapter (`src/ingest/whisper-adapter.mjs` & `clipforge transcribe`)**: Auto-detects local `whisper`, `faster-whisper`, and `whisper-cli` (whisper.cpp) binaries plus BYOK OpenAI-compatible `/audio/transcriptions` API via native `FormData` + `fetch`, enabling zero-script auto-editing from raw talking-head video (`--transcribe`).
+- **Unattended Batch Folder Watcher (`src/cli/watcher.mjs` & `clipforge watch <dir>`)**: Watches a root workspace directory with debounced `fs.watch` + polling fallback, automatically editing each new/updated shoot subfolder and persisting signatures in `.clipforge-processed.json`.
+- **Web Studio v0.4 & Visual Assets**: Added BGM Beat-Sync toggle & BPM selector to the minimalist Web Studio, plus animated vector workflow preview (`docs/assets/workflow-demo.svg`) and expanded automated test suite to 25 passing tests.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

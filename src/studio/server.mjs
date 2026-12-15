@@ -17,6 +17,8 @@ import { fileURLToPath } from 'node:url';
 import { ingestContent } from '../ingest/content-ingestor.mjs';
 import { indexMediaDirectory, probeBinary } from '../ingest/media-indexer.mjs';
 import { analyzeMediaSubjects, discoverWorkspace } from '../ingest/subject-analyzer.mjs';
+import { detectAudioBeats } from '../ingest/beat-detector.mjs';
+import { detectWhisperEngines } from '../ingest/whisper-adapter.mjs';
 import { VIRAL_TEMPLATES, TEMPLATE_CATEGORIES, ASPECT_PRESETS } from '../director/templates.mjs';
 import { directStoryboard, evaluateViralScore } from '../director/script-director.mjs';
 import { resolveAiConfig } from '../director/llm-client.mjs';
@@ -295,12 +297,13 @@ export async function createStudioServer(options = {}) {
 
       if (req.method === 'GET' && url.pathname === '/api/status') {
         const aiCfg = resolveAiConfig();
-        const ffmpeg = await probeBinary('ffmpeg');
+        const [ffmpeg, whisper] = await Promise.all([probeBinary('ffmpeg'), detectWhisperEngines()]);
         await sendJson(req, res, 200, {
           name: 'ClipForge Studio',
-          version: '0.3.0',
+          version: '0.4.0',
           ai: { enabled: aiCfg.enabled, model: aiCfg.model, baseUrl: aiCfg.baseUrl },
-          ffmpeg
+          ffmpeg,
+          whisper
         }, startTime);
         return;
       }
@@ -349,9 +352,16 @@ export async function createStudioServer(options = {}) {
           speechRate: body.speechRate ? Number(body.speechRate) : undefined,
           forceOffline: Boolean(body.forceOffline)
         });
+        const beatAnalysis = body.beatSync
+          ? await detectAudioBeats(discovered.mediaIndex.assets.find((a) => a.role === 'bgm')?.path || null, {
+              durationSec: Math.max(storyboard.totalDurationSec + 5, 30),
+              fallbackBpm: body.bpm ? Number(body.bpm) : 120
+            })
+          : null;
         const timeline = buildTimeline(storyboard, discovered.mediaIndex, {
           aspect: body.aspect || '9:16',
-          subtitleTheme: body.subtitleTheme || 'cyber-gold'
+          subtitleTheme: body.subtitleTheme || 'cyber-gold',
+          beatAnalysis
         });
         const previews = buildLivePreviews(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
@@ -381,9 +391,16 @@ export async function createStudioServer(options = {}) {
           speechRate: body.speechRate ? Number(body.speechRate) : undefined,
           forceOffline: Boolean(body.forceOffline)
         });
+        const beatAnalysis = body.beatSync
+          ? await detectAudioBeats(mediaIndex?.assets?.find((a) => a.role === 'bgm')?.path || null, {
+              durationSec: Math.max(storyboard.totalDurationSec + 5, 30),
+              fallbackBpm: body.bpm ? Number(body.bpm) : 120
+            })
+          : null;
         const timeline = buildTimeline(storyboard, mediaIndex, {
           aspect: body.aspect || '9:16',
-          subtitleTheme: body.subtitleTheme || 'cyber-gold'
+          subtitleTheme: body.subtitleTheme || 'cyber-gold',
+          beatAnalysis
         });
         const previews = buildLivePreviews(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
@@ -399,9 +416,16 @@ export async function createStudioServer(options = {}) {
         if (body.brief && storyboard?.scenes) {
           storyboard.viralScore = evaluateViralScore(storyboard.scenes, body.brief);
         }
+        const beatAnalysis = body.beatSync
+          ? await detectAudioBeats(mediaIndex?.assets?.find((a) => a.role === 'bgm')?.path || null, {
+              durationSec: Math.max(storyboard?.totalDurationSec || 30, 30),
+              fallbackBpm: body.bpm ? Number(body.bpm) : 120
+            })
+          : null;
         const timeline = buildTimeline(storyboard, mediaIndex, {
           aspect: body.aspect || '9:16',
-          subtitleTheme: body.subtitleTheme || 'cyber-gold'
+          subtitleTheme: body.subtitleTheme || 'cyber-gold',
+          beatAnalysis
         });
         const previews = buildLivePreviews(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
