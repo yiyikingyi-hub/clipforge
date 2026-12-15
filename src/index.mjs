@@ -1,5 +1,5 @@
 /**
- * ClipForge — Open-source AI viral short-video engine.
+ * ClipForge — Open-source AI viral short-video engine (v0.3.0).
  * Public programmatic API entry point.
  */
 
@@ -23,6 +23,13 @@ export {
   computeActiveSegments,
   extractTagsFromPath
 } from './ingest/media-indexer.mjs';
+
+export {
+  classifyAssetSubject,
+  analyzeMediaSubjects,
+  analyzeVideoVisualEvents,
+  discoverWorkspace
+} from './ingest/subject-analyzer.mjs';
 
 export {
   VIRAL_TEMPLATES,
@@ -67,4 +74,12 @@ export {
 } from './exporter/ffmpeg-compiler.mjs';
 
 export { buildCapCutDraft, writeCapCutDraft } from './exporter/capcut-exporter.mjs';
+export { buildFcpxml, buildPremiereXml, writeNleProjectFiles } from './exporter/fcpxml-exporter.mjs';
+export {
+  detectInstalledNles,
+  syncDraftToLocalApp,
+  resolveCustomArgs,
+  invokeExternalNle
+} from './exporter/nle-bridge.mjs';
+
 export { createStudioServer, writeProjectBundle } from './studio/server.mjs';

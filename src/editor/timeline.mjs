@@ -1,7 +1,7 @@
 /**
- * Millisecond-Precision Multi-Track Timeline IR Builder
- * Produces a deterministic timeline (video, audio, subtitle, overlay tracks)
- * that feeds FFmpeg compiler, ASS/SRT subtitle engine, CapCut exporter, and Web Studio.
+ * Millisecond-Precision Multi-Track Timeline IR Builder (v0.3)
+ * Produces a deterministic multi-track timeline (video, voice, bgm, sfx, subtitles, overlays)
+ * with subject/shot-size metadata that feeds FFmpeg, ASS/SRT, CapCut, FCPXML, Premiere XML, and Web Studio.
  */
 
 import { getAspectPreset } from '../director/templates.mjs';
@@ -20,7 +20,6 @@ export function chunkNarrationForSubtitles(narration, lang = 'zh') {
   const maxChars = lang === 'zh' ? 14 : 36;
   if (clean.length <= maxChars) return [clean];
 
-  // Split by natural punctuation first
   const rawClauses = clean
     .split(/(?<=[，。！？；、,.!?;：:])\s*/)
     .map((s) => s.trim())
@@ -39,7 +38,6 @@ export function chunkNarrationForSubtitles(narration, lang = 'zh') {
       buffer = clause;
     }
 
-    // Further wrap any single ultra-long clause
     while (buffer.length > maxChars + 4) {
       if (lang === 'en') {
         const cutAt = buffer.lastIndexOf(' ', maxChars);
@@ -72,10 +70,13 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
   const subtitleTrack = [];
   const overlayTrack = [];
   const voiceTrack = [];
+  const sfxTrack = [];
 
   let cursorMs = 0;
+  const sfxPool = matchResult.sfxAssets || [];
 
-  for (const scene of storyboard.scenes || []) {
+  for (let sIdx = 0; sIdx < (storyboard.scenes || []).length; sIdx++) {
+    const scene = storyboard.scenes[sIdx];
     const durationMs = Math.max(1200, Math.round((scene.estimatedDurationSec || 3.5) * 1000));
     const startMs = cursorMs;
     const endMs = startMs + durationMs;
@@ -90,6 +91,8 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
       endMs,
       durationMs,
       sourceType: assigned?.sourceType || 'kinetic-card',
+      category: assigned?.category || 'graphic-card',
+      subjectProfile: assigned?.subjectProfile || null,
       assetId: assigned?.assetId || null,
       assetPath: assigned?.assetPath || null,
       relativePath: assigned?.relativePath || null,
@@ -101,6 +104,22 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
       cardHeadline: assigned?.cardHeadline || scene.beatLabel,
       visualPrompt: scene.visualPrompt
     });
+
+    // Attach transition SFX on high-impact cuts when SFX assets exist
+    if (sfxPool.length > 0 && (sIdx === 0 || scene.transition === 'flash' || scene.transition === 'slide-left')) {
+      const sfxAsset = sfxPool[sfxTrack.length % sfxPool.length];
+      sfxTrack.push({
+        id: `sfx-${sfxTrack.length + 1}`,
+        sceneId: scene.id,
+        assetId: sfxAsset.id,
+        assetPath: sfxAsset.path,
+        relativePath: sfxAsset.relativePath,
+        startMs: Math.max(0, startMs - (sIdx > 0 ? 120 : 0)),
+        durationMs: Math.min(1800, Math.round((sfxAsset.duration || 0.8) * 1000)),
+        volumeDb: -8,
+        trigger: sIdx === 0 ? 'hook-impact' : scene.transition
+      });
+    }
 
     if (scene.overlayTitle) {
       overlayTrack.push({
@@ -123,7 +142,6 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
       audioPath: scene.audioPath || null
     });
 
-    // Distribute subtitle cues proportionally by character length across the scene window
     const subChunks = chunkNarrationForSubtitles(scene.narration, storyboard.language || 'zh');
     const totalWeight = subChunks.reduce((acc, c) => acc + Math.max(c.length, 3), 0) || 1;
     let subCursor = startMs;
@@ -170,8 +188,8 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
     : [];
 
   return {
-    version: '1.0.0',
-    generator: 'ClipForge/0.1.0',
+    version: '1.1.0',
+    generator: 'ClipForge/0.3.0',
     projectTitle: storyboard.title,
     language: storyboard.language || 'zh',
     templateId: storyboard.templateId,
@@ -185,6 +203,7 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
       video: videoTrack,
       voice: voiceTrack,
       bgm: bgmTrack,
+      sfx: sfxTrack,
       subtitles: subtitleTrack,
       overlays: overlayTrack
     },

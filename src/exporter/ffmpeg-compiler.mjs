@@ -71,6 +71,7 @@ export function compileFfmpegPlan(timeline, options) {
   const fps = timeline.aspect?.fps || 30;
   const videoClips = timeline.tracks?.video || [];
   const bgmTrack = timeline.tracks?.bgm || [];
+  const sfxClips = (timeline.tracks?.sfx || []).filter((s) => s.assetPath);
   const voiceClips = (timeline.tracks?.voice || []).filter((v) => v.audioPath);
 
   const inputs = [];
@@ -144,6 +145,19 @@ export function compileFfmpegPlan(timeline, options) {
     const volDb = bgm.volumeDb ?? -18;
     filterSteps.push(`[${idx}:a]volume=${volDb}dB,afade=t=in:st=0:d=0.8,afade=t=out:st=${Math.max(0, totalSec - 1.2)}:d=1.2,aresample=48000[bgm0]`);
     audioInputLabels.push('[bgm0]');
+  }
+
+  if (sfxClips.length > 0) {
+    for (let i = 0; i < sfxClips.length; i++) {
+      const sfx = sfxClips[i];
+      const idx = inputs.length;
+      inputs.push(['-i', sfx.assetPath]);
+      const delayMs = Math.max(0, Math.round(sfx.startMs || 0));
+      const volDb = sfx.volumeDb ?? -8;
+      const label = `sfx${i}`;
+      filterSteps.push(`[${idx}:a]volume=${volDb}dB,adelay=${delayMs}|${delayMs},aresample=48000[${label}]`);
+      audioInputLabels.push(`[${label}]`);
+    }
   }
 
   if (audioInputLabels.length === 0) {
