@@ -1,10 +1,10 @@
 /**
- * ClipForge Web Studio UI (v0.2 — GitHub Universe / Linear Aurora DevTool Aesthetic)
- * - Multi-layered animated aurora glow + 40px technical micro-grid + frosted glass panels
- * - Category-filtered visual template cards, drag-and-drop file ingest, 4 creator sample presets
- * - 3-style Viral Hook Switcher, scene reorder/add/delete, Publish Pack (Cover + Hashtags + Pinned CTA)
- * - Live interactive device previewer (9:16 / 16:9 / 1:1) with motion simulation, 1x/1.5x speed & safe guides
- * - One-click copy & direct browser download for ASS / SRT / FFmpeg / CapCut draft JSON
+ * ClipForge Web Studio UI (v0.3 — Minimalist High-Star OSS Aesthetic inspired by Linear / Vercel / shadcn-ui)
+ * - Clean neutral zinc/slate surface palette, crisp 1px borders, subtle ambient radial glow, zero visual clutter
+ * - Unified Mode Switcher (Script / SRT Mode vs. Single-Folder Auto-Edit Mode) — no duplicated path inputs
+ * - Zero personal usernames, zero hardcoded drive letters, zero raw engineering debug noise
+ * - Full v0.3 workflow: Subject/Person Asset Library, 5-Track Timeline (Video/Voice/Subs/SFX/BGM),
+ *   3-Style Hook Switcher, Live Multi-Aspect Previewer, Publish Pack & Multi-NLE Dispatch Center
  */
 
 export function renderStudioHtml() {
@@ -13,31 +13,31 @@ export function renderStudioHtml() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClipForge Studio v0.3 · AI 人物全方位识别与多软件自动剪辑引擎</title>
+  <title>ClipForge Studio · 开源 AI 自动剪辑工作台</title>
   <style>
     :root {
-      --bg: #070a10;
-      --surface: rgba(18, 23, 33, 0.78);
-      --surface-solid: #121721;
-      --surface-2: rgba(11, 15, 23, 0.84);
-      --hover: rgba(48, 54, 61, 0.55);
-      --border: rgba(139, 148, 158, 0.22);
-      --border-strong: rgba(139, 148, 158, 0.36);
-      --fg: #eef3f9;
-      --muted: #919cb0;
-      --subtle: #667085;
-      --blue: #58a6ff;
-      --blue-glow: rgba(47, 129, 247, 0.32);
-      --purple: #a371f7;
-      --green: #3fb950;
-      --green-btn: #238636;
-      --green-btn-hover: #2ea043;
-      --gold: #f5c542;
-      --coral: #f85149;
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181b;
+      --surface-3: #0d0d10;
+      --hover: #222228;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --fg: #fafafa;
+      --fg-soft: #d4d4d8;
+      --muted: #a1a1aa;
+      --subtle: #71717a;
+      --accent: #fafafa;
+      --accent-fg: #09090b;
+      --blue: #60a5fa;
+      --purple: #c084fc;
+      --green: #4ade80;
+      --gold: #facc15;
+      --rose: #fb7185;
       --cyan: #38bdf8;
-      --radius: 12px;
+      --radius: 10px;
       --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -52,402 +52,378 @@ export function renderStudioHtml() {
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Multi-Layer Aurora + Precision Technical Grid Background */
+    /* Subtle Linear/Vercel Ambient Top Glow & Dot Matrix */
     .bg-stage {
       position: fixed;
       inset: 0;
       z-index: -1;
-      overflow: hidden;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 0%, #10192d 0%, #070a10 62%);
+      background:
+        radial-gradient(ellipse 70% 42% at 50% -10%, rgba(96, 165, 250, 0.13), transparent 70%),
+        radial-gradient(ellipse 45% 30% at 85% 0%, rgba(192, 132, 252, 0.08), transparent 70%),
+        var(--bg);
     }
-    .bg-grid {
+    .bg-dots {
       position: absolute;
       inset: 0;
-      background-image:
-        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-      background-size: 40px 40px;
-      mask-image: radial-gradient(ellipse 85% 75% at 50% 18%, #000 35%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 18%, #000 35%, transparent 100%);
-    }
-    .bg-aurora {
-      position: absolute;
-      border-radius: 999px;
-      filter: blur(90px);
-      opacity: 0.42;
-      will-change: transform;
-    }
-    .aurora-a {
-      width: 680px; height: 420px;
-      top: -170px; left: 10%;
-      background: radial-gradient(circle, rgba(47, 129, 247, 0.65), rgba(56, 189, 248, 0.12) 65%, transparent);
-      animation: driftA 18s ease-in-out infinite alternate;
-    }
-    .aurora-b {
-      width: 580px; height: 380px;
-      top: -130px; right: 8%;
-      background: radial-gradient(circle, rgba(163, 113, 247, 0.58), rgba(245, 197, 66, 0.14) 65%, transparent);
-      animation: driftB 22s ease-in-out infinite alternate;
-    }
-    .aurora-c {
-      width: 520px; height: 320px;
-      bottom: -180px; left: 40%;
-      background: radial-gradient(circle, rgba(63, 185, 80, 0.22), transparent 70%);
-    }
-    @keyframes driftA {
-      from { transform: translate3d(0, 0, 0) scale(1); }
-      to { transform: translate3d(55px, 28px, 0) scale(1.08); }
-    }
-    @keyframes driftB {
-      from { transform: translate3d(0, 0, 0) scale(1); }
-      to { transform: translate3d(-48px, 34px, 0) scale(1.06); }
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 26px 26px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent 65%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent 65%);
     }
 
-    /* Glass Top Header */
+    /* Clean Top Navigation Bar */
     .topbar {
+      height: 54px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 11px 24px;
-      background: rgba(7, 10, 16, 0.72);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      padding: 0 22px;
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 40;
     }
-    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .brand-mark {
-      width: 32px; height: 32px; border-radius: 9px;
-      background: linear-gradient(135deg, #2f81f7 0%, #a371f7 52%, #f5c542 100%);
+      width: 28px; height: 28px; border-radius: 7px;
+      background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
       display: grid; place-items: center;
-      font-weight: 900; font-size: 13px; color: #070a10;
-      box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 6px 22px rgba(47, 129, 247, 0.35);
+      font-weight: 900; font-size: 12px; color: #09090b;
+      letter-spacing: -0.5px;
     }
-    .crumb { display: flex; align-items: center; gap: 6px; font-size: 14px; flex-wrap: wrap; }
-    .crumb .owner { color: var(--muted); }
-    .crumb .sep { color: var(--subtle); }
-    .crumb .repo { font-weight: 700; color: var(--fg); }
+    .brand-title { font-size: 14px; font-weight: 700; letter-spacing: -0.2px; color: var(--fg); }
+    .brand-ver {
+      font-size: 11px; font-family: var(--mono); color: var(--muted);
+      padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+    }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+
     .badge {
-      font-size: 11px; font-family: var(--mono);
-      padding: 2px 8px; border-radius: 999px;
-      border: 1px solid var(--border); background: rgba(18, 23, 33, 0.85); color: var(--muted);
+      font-size: 11px; font-weight: 500;
+      padding: 3px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
       display: inline-flex; align-items: center; gap: 5px;
     }
-    .badge.ok { border-color: rgba(63, 185, 80, 0.45); color: var(--green); background: rgba(63, 185, 80, 0.09); }
-    .badge.warn { border-color: rgba(245, 197, 66, 0.45); color: var(--gold); background: rgba(245, 197, 66, 0.09); }
-    .badge.speed { border-color: rgba(88, 166, 255, 0.45); color: var(--blue); background: rgba(88, 166, 255, 0.1); }
+    .badge.ok { border-color: rgba(74, 222, 128, 0.35); color: var(--green); background: rgba(74, 222, 128, 0.08); }
+    .badge.warn { border-color: rgba(250, 204, 21, 0.32); color: var(--gold); background: rgba(250, 204, 21, 0.07); }
     .dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
 
-    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-    /* Workspace Layout */
+    /* Main 3-Column Studio Layout */
     .workspace {
       display: grid;
-      grid-template-columns: 392px minmax(0, 1fr) 316px;
-      gap: 16px;
-      padding: 16px 24px 36px;
-      max-width: 1760px;
+      grid-template-columns: 380px minmax(0, 1fr) 310px;
+      gap: 14px;
+      padding: 16px 22px 32px;
+      max-width: 1740px;
       margin: 0 auto;
       align-items: start;
     }
-    @media (max-width: 1360px) {
-      .workspace { grid-template-columns: 360px minmax(0, 1fr); }
+    @media (max-width: 1340px) {
+      .workspace { grid-template-columns: 356px minmax(0, 1fr); }
       .stage-col { grid-column: 1 / -1; }
     }
-    @media (max-width: 920px) {
+    @media (max-width: 900px) {
       .workspace { grid-template-columns: 1fr; padding: 12px; }
     }
 
-    /* Glass Panel */
+    /* Card Panels */
     .panel {
       background: var(--surface);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 12px 36px rgba(0, 0, 0, 0.34);
       overflow: hidden;
     }
     .panel-hd {
-      padding: 11px 14px;
+      height: 42px;
+      padding: 0 14px;
       border-bottom: 1px solid var(--border);
-      background: rgba(11, 15, 23, 0.55);
+      background: rgba(255, 255, 255, 0.015);
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      font-size: 12px; font-weight: 600; color: var(--fg);
+      font-size: 12.5px; font-weight: 600; color: var(--fg);
     }
     .panel-bd { padding: 14px; }
 
     .section-lbl {
-      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
-      color: var(--muted); margin: 14px 0 8px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      margin: 14px 0 7px; display: flex; align-items: center; justify-content: space-between;
     }
     .section-lbl:first-child { margin-top: 0; }
 
-    /* Sample & Category Pills */
-    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
-    .pill-btn {
-      font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    /* Segmented Mode Switcher */
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      padding: 3px; border-radius: 8px; background: var(--surface-3); border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; padding: 6px 8px; border-radius: 6px;
       cursor: pointer; transition: all 0.14s ease;
     }
-    .pill-btn:hover { color: var(--fg); border-color: var(--border-strong); background: var(--hover); }
-    .pill-btn.active {
-      color: #ffffff; border-color: rgba(88, 166, 255, 0.65);
-      background: linear-gradient(135deg, rgba(31, 111, 235, 0.35), rgba(163, 113, 247, 0.25));
-      box-shadow: 0 0 12px rgba(47, 129, 247, 0.2);
-    }
+    .mode-btn:hover { color: var(--fg); }
+    .mode-btn.active { background: var(--surface-2); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+    .mode-pane { display: none; }
+    .mode-pane.active { display: block; }
 
-    /* Dropzone Textarea */
-    .drop-wrap { position: relative; }
+    /* Pills & Inputs */
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill-btn {
+      font-size: 11.5px; font-weight: 500; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--muted);
+      cursor: pointer; transition: all 0.14s ease;
+    }
+    .pill-btn:hover { color: var(--fg); border-color: var(--border-strong); }
+    .pill-btn.active { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+
     .drop-wrap.dragover textarea {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
     }
     textarea, input, select {
       width: 100%;
-      background: var(--surface-2);
+      background: var(--surface-3);
       border: 1px solid var(--border);
       color: var(--fg);
       border-radius: 8px;
-      padding: 9px 11px;
+      padding: 8px 10px;
       font-size: 13px;
       font-family: inherit;
       outline: none;
       transition: border-color 0.14s, box-shadow 0.14s;
     }
     textarea:focus, input:focus, select:focus {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.18);
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
     }
-    textarea#source-text { min-height: 168px; resize: vertical; line-height: 1.55; }
+    textarea#source-text { min-height: 156px; resize: vertical; line-height: 1.55; }
 
-    /* Visual Template Cards Grid */
+    /* Template Grid */
     .tpl-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      margin-top: 8px; max-height: 236px; overflow-y: auto; padding-right: 2px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+      margin-top: 8px; max-height: 224px; overflow-y: auto; padding-right: 2px;
     }
     .tpl-card {
       text-align: left; cursor: pointer;
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 9px; padding: 9px 10px; color: var(--fg);
-      transition: all 0.15s ease; display: flex; flex-direction: column; gap: 4px;
+      background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 10px; color: var(--fg);
+      transition: all 0.14s ease; display: flex; flex-direction: column; gap: 4px;
     }
-    .tpl-card:hover { border-color: var(--border-strong); transform: translateY(-1px); background: rgba(24, 31, 44, 0.92); }
+    .tpl-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
     .tpl-card.active {
-      border-color: var(--blue);
-      background: linear-gradient(155deg, rgba(31, 111, 235, 0.18), rgba(18, 23, 33, 0.95));
-      box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.3), 0 6px 18px rgba(31, 111, 235, 0.18);
+      border-color: rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.06);
     }
     .tpl-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
     .tpl-badge {
-      font-size: 10px; font-family: var(--mono); padding: 1px 6px; border-radius: 4px;
-      background: rgba(245, 197, 66, 0.14); color: var(--gold);
+      font-size: 10px; font-family: var(--mono); padding: 1px 5px; border-radius: 4px;
+      background: rgba(255, 255, 255, 0.07); color: var(--fg-soft);
     }
-    .tpl-dur { font-size: 10px; font-family: var(--mono); color: var(--muted); }
-    .tpl-name { font-size: 12px; font-weight: 700; line-height: 1.3; }
+    .tpl-dur { font-size: 10px; font-family: var(--mono); color: var(--subtle); }
+    .tpl-name { font-size: 12px; font-weight: 600; line-height: 1.3; }
     .tpl-desc { font-size: 10.5px; color: var(--muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-    /* Aspect & Theme Segmented Cards */
-    .seg-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    /* Segmented Option Cards */
+    .seg-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .opt-card {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 8px;
       padding: 7px 6px; text-align: center; cursor: pointer; color: var(--fg);
       transition: all 0.14s ease;
     }
     .opt-card:hover { border-color: var(--border-strong); }
-    .opt-card.active { border-color: var(--blue); background: rgba(31, 111, 235, 0.18); }
+    .opt-card.active { border-color: rgba(255, 255, 255, 0.48); background: rgba(255, 255, 255, 0.07); }
     .opt-card .big { font-family: var(--mono); font-size: 12px; font-weight: 700; }
     .opt-card .sm { font-size: 10px; color: var(--muted); margin-top: 2px; }
-    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+    .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
 
-    /* Buttons */
+    /* High-Contrast Monochrome Primary Buttons (Vercel / shadcn style) */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      border-radius: 8px; padding: 8px 13px;
-      font-size: 13px; font-weight: 600; cursor: pointer;
-      border: 1px solid var(--border); background: rgba(33, 38, 45, 0.85); color: var(--fg);
-      transition: all 0.14s ease; user-select: none;
+      border-radius: 8px; padding: 8px 12px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--fg);
+      transition: all 0.14s ease; user-select: none; text-decoration: none;
     }
-    .btn:hover:not(:disabled) { background: rgba(48, 54, 61, 0.95); border-color: var(--border-strong); }
+    .btn:hover:not(:disabled) { background: var(--hover); border-color: var(--border-strong); }
     .btn:active:not(:disabled) { transform: translateY(1px); }
-    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-primary {
-      background: linear-gradient(135deg, #238636, #2ea043);
-      border-color: rgba(255,255,255,0.16); color: #fff;
-      box-shadow: 0 4px 16px rgba(46, 160, 67, 0.25);
+      background: var(--accent); border-color: var(--accent); color: var(--accent-fg);
     }
-    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-primary:hover:not(:disabled) { background: #e4e4e7; border-color: #e4e4e7; }
     .btn-glow {
-      background: linear-gradient(135deg, rgba(31, 111, 235, 0.28), rgba(163, 113, 247, 0.24));
-      border-color: rgba(88, 166, 255, 0.5); color: #dbeafe;
+      background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.35); color: #bfdbfe;
     }
-    .btn-glow:hover:not(:disabled) { border-color: var(--blue); filter: brightness(1.12); }
-    .btn-sm { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
+    .btn-glow:hover:not(:disabled) { background: rgba(96, 165, 250, 0.2); border-color: rgba(96, 165, 250, 0.55); }
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 6px; }
     .btn-icon { padding: 3px 6px; font-size: 11px; border-radius: 5px; }
     .kbd {
       font-family: var(--mono); font-size: 10px; padding: 1px 5px; border-radius: 4px;
-      background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0, 0, 0, 0.14); border: 1px solid rgba(0, 0, 0, 0.18);
     }
 
     /* Center Column */
     .center-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
     @media (max-width: 760px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     .kpi {
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 10px; padding: 11px 13px; position: relative; overflow: hidden;
+      background: var(--surface-3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px;
     }
-    .kpi::before {
-      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, var(--blue), var(--purple)); opacity: 0.7;
-    }
-    .kpi.k-gold::before { background: linear-gradient(90deg, var(--gold), #fb923c); }
-    .kpi.k-green::before { background: linear-gradient(90deg, var(--green), var(--cyan)); }
     .kpi-lbl { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
-    .kpi-val { font-size: 22px; font-weight: 800; font-family: var(--mono); margin-top: 4px; }
+    .kpi-val { font-size: 21px; font-weight: 700; font-family: var(--mono); margin-top: 3px; letter-spacing: -0.5px; }
     .kpi-sub { font-size: 11px; color: var(--subtle); margin-top: 2px; }
-    .mini-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.07); margin-top: 7px; overflow: hidden; }
-    .mini-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--gold), var(--green)); transition: width 0.35s ease; }
+    .mini-bar { height: 3px; border-radius: 99px; background: rgba(255,255,255,0.08); margin-top: 6px; overflow: hidden; }
+    .mini-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--fg); transition: width 0.35s ease; }
 
-    /* 3-Style Hook Switcher Strip */
-    .hooks-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    /* Hook Switcher */
+    .hooks-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
     @media (max-width: 780px) { .hooks-grid { grid-template-columns: 1fr; } }
     .hook-card {
-      background: var(--surface-2); border: 1px solid var(--border);
+      background: var(--surface-3); border: 1px solid var(--border);
       border-radius: 8px; padding: 9px 10px; cursor: pointer; text-align: left; color: var(--fg);
       transition: all 0.14s ease;
     }
-    .hook-card:hover { border-color: var(--gold); background: rgba(245, 197, 66, 0.06); }
-    .hook-card .hk-style { font-size: 10.5px; font-family: var(--mono); color: var(--gold); font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 4px; }
-    .hook-card .hk-text { font-size: 12px; color: #dbe4f0; line-height: 1.4; }
+    .hook-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .hook-card .hk-style { font-size: 10.5px; font-family: var(--mono); color: var(--gold); font-weight: 600; display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .hook-card .hk-text { font-size: 12px; color: var(--fg-soft); line-height: 1.42; }
 
-    /* Multi-track Timeline */
-    .tl-wrap { display: flex; flex-direction: column; gap: 7px; }
-    .tl-row { display: grid; grid-template-columns: 60px 1fr; gap: 8px; align-items: center; }
-    .tl-lbl { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+    /* 5-Track Timeline */
+    .tl-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .tl-row { display: grid; grid-template-columns: 54px 1fr; gap: 8px; align-items: center; }
+    .tl-lbl { font-family: var(--mono); font-size: 10px; color: var(--subtle); font-weight: 600; }
     .tl-lane {
-      position: relative; height: 30px; background: var(--surface-2);
-      border: 1px solid var(--border); border-radius: 7px; overflow: hidden; cursor: pointer;
+      position: relative; height: 28px; background: var(--surface-3);
+      border: 1px solid var(--border); border-radius: 6px; overflow: hidden; cursor: pointer;
     }
     .tl-clip {
-      position: absolute; top: 3px; bottom: 3px; border-radius: 5px;
+      position: absolute; top: 3px; bottom: 3px; border-radius: 4px;
       padding: 0 6px; font-size: 10px; font-family: var(--mono);
       display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-      border: 1px solid rgba(255,255,255,0.14); transition: filter 0.12s;
+      border: 1px solid rgba(255,255,255,0.12); transition: filter 0.12s;
     }
-    .tl-clip:hover { filter: brightness(1.25); }
-    .tl-clip.v { background: linear-gradient(90deg, rgba(47,129,247,0.38), rgba(163,113,247,0.3)); color: #dbeafe; }
-    .tl-clip.vo { background: rgba(163, 113, 247, 0.28); color: #ede9fe; }
-    .tl-clip.sub { background: rgba(245, 197, 66, 0.24); color: #fef08a; }
-    .tl-clip.bgm { background: rgba(63, 185, 80, 0.24); color: #bbf7d0; }
+    .tl-clip:hover { filter: brightness(1.22); }
+    .tl-clip.v { background: rgba(96, 165, 250, 0.25); color: #dbeafe; }
+    .tl-clip.vo { background: rgba(161, 161, 170, 0.2); color: #e4e4e7; }
+    .tl-clip.sub { background: rgba(250, 204, 21, 0.2); color: #fef08a; }
+    .tl-clip.sfx { background: rgba(251, 113, 133, 0.26); color: #fecdd3; }
+    .tl-clip.bgm { background: rgba(74, 222, 128, 0.2); color: #bbf7d0; }
     .playhead {
-      position: absolute; top: 0; bottom: 0; width: 2px; background: var(--coral);
-      box-shadow: 0 0 10px rgba(248, 81, 73, 0.9); pointer-events: none; z-index: 6;
+      position: absolute; top: 0; bottom: 0; width: 2px; background: var(--rose);
+      pointer-events: none; z-index: 6;
     }
 
-    /* Tabs */
+    /* Clean Tabs */
     .tab-bar {
       display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--border);
-      background: rgba(11, 15, 23, 0.6); overflow-x: auto;
+      background: rgba(255, 255, 255, 0.015); overflow-x: auto; align-items: center;
     }
     .tab-btn {
       background: transparent; border: none; border-bottom: 2px solid transparent;
-      color: var(--muted); font-size: 12px; font-weight: 600; padding: 10px 12px;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      color: var(--muted); font-size: 12px; font-weight: 600; padding: 10px 11px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
       transition: color 0.12s;
     }
     .tab-btn:hover { color: var(--fg); }
-    .tab-btn.active { color: var(--fg); border-bottom-color: #f78166; }
-    .tab-cnt { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(139,148,158,0.18); color: var(--muted); }
+    .tab-btn.active { color: var(--fg); border-bottom-color: var(--fg); }
+    .tab-cnt { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,0.08); color: var(--muted); }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
 
     /* Storyboard Cards */
-    .scenes-list { display: flex; flex-direction: column; gap: 9px; max-height: 430px; overflow-y: auto; padding-right: 4px; }
+    .scenes-list { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; padding-right: 4px; }
     .sc-card {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
-      padding: 11px; display: grid; grid-template-columns: 98px 1fr 142px; gap: 10px; align-items: start;
-      transition: border-color 0.14s, box-shadow 0.14s;
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; display: grid; grid-template-columns: 96px 1fr 138px; gap: 10px; align-items: start;
+      transition: border-color 0.14s;
     }
-    .sc-card.active { border-color: var(--blue); box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.3); }
+    .sc-card.active { border-color: rgba(96, 165, 250, 0.65); }
     @media (max-width: 760px) { .sc-card { grid-template-columns: 1fr; } }
     .role-tag {
       font-family: var(--mono); font-size: 10px; font-weight: 700; text-align: center;
       padding: 4px 6px; border-radius: 6px; text-transform: uppercase;
-      background: rgba(88,166,255,0.13); color: var(--blue); border: 1px solid rgba(88,166,255,0.35);
+      background: rgba(255,255,255,0.06); color: var(--fg-soft); border: 1px solid var(--border);
     }
-    .role-tag.hook { background: rgba(245,197,66,0.15); color: var(--gold); border-color: rgba(245,197,66,0.42); }
-    .role-tag.pain { background: rgba(248,81,73,0.15); color: #ffa198; border-color: rgba(248,81,73,0.42); }
-    .role-tag.cta { background: rgba(63,185,80,0.15); color: var(--green); border-color: rgba(63,185,80,0.42); }
-    .sc-actions { display: flex; gap: 4px; justify-content: center; margin-top: 7px; }
-    .sc-narration { min-height: 54px; font-size: 13px; background: rgba(7, 10, 16, 0.85); }
+    .role-tag.hook { color: var(--gold); border-color: rgba(250,204,21,0.35); background: rgba(250,204,21,0.08); }
+    .role-tag.pain { color: var(--rose); border-color: rgba(251,113,133,0.35); background: rgba(251,113,133,0.08); }
+    .role-tag.cta { color: var(--green); border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.08); }
+    .sc-actions { display: flex; gap: 4px; justify-content: center; margin-top: 6px; }
+    .sc-narration { min-height: 52px; font-size: 13px; background: var(--bg); }
     .chip-wrap { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
     .chip {
       font-size: 11px; padding: 1px 7px; border-radius: 999px;
-      background: rgba(245,197,66,0.12); color: var(--gold); border: 1px solid rgba(245,197,66,0.28);
+      background: rgba(255,255,255,0.06); color: var(--fg-soft); border: 1px solid var(--border);
     }
-    .chip.blue { background: rgba(88,166,255,0.12); color: var(--blue); border-color: rgba(88,166,255,0.3); }
-    .chip.green { background: rgba(63,185,80,0.12); color: var(--green); border-color: rgba(63,185,80,0.3); }
+    .chip.gold { color: var(--gold); border-color: rgba(250,204,21,0.3); background: rgba(250,204,21,0.08); }
+    .chip.blue { color: var(--blue); border-color: rgba(96,165,250,0.3); background: rgba(96,165,250,0.08); }
+    .chip.green { color: var(--green); border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.08); }
 
-    /* Ingest Diagnostics */
-    .seg-list { display: flex; flex-direction: column; gap: 8px; max-height: 365px; overflow-y: auto; }
-    .seg-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 12px; }
-    .seg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 5px; }
-    .bars-inline { display: flex; gap: 10px; align-items: center; }
+    /* Asset & NLE Cards */
+    .nle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+    .nle-card {
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 11px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .nle-card.ready { border-color: rgba(74, 222, 128, 0.35); }
+    .nle-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+    .nle-meta { font-size: 10.5px; color: var(--muted); font-family: var(--mono); word-break: break-all; }
+    .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(206px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; }
+    .asset-card {
+      background: var(--surface-3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 10px; font-size: 11.5px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .asset-card.person { border-color: rgba(250, 204, 21, 0.36); }
 
-    /* Publish Pack */
-    .pub-grid { display: grid; grid-template-columns: 220px 1fr; gap: 12px; }
+    /* Ingest & Publish & Code */
+    .seg-list { display: flex; flex-direction: column; gap: 7px; max-height: 360px; overflow-y: auto; }
+    .seg-card { background: var(--surface-3); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 12px; }
+    .seg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
+    .pub-grid { display: grid; grid-template-columns: 215px 1fr; gap: 12px; }
     @media (max-width: 720px) { .pub-grid { grid-template-columns: 1fr; } }
     .cover-mock {
-      border-radius: 10px; padding: 16px 14px;
-      background: linear-gradient(150deg, #16223b 0%, #0b1020 55%, #1d1233 100%);
-      border: 1px solid rgba(245, 197, 66, 0.45);
-      display: flex; flex-direction: column; justify-content: space-between; min-height: 170px;
-      box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+      border-radius: 10px; padding: 15px 13px;
+      background: linear-gradient(155deg, #18181b 0%, #09090b 65%, #1e1b4b 100%);
+      border: 1px solid var(--border-strong);
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 168px;
     }
-    .cover-corner { align-self: flex-start; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: var(--gold); color: #070a10; }
-    .cover-big { font-size: 20px; font-weight: 900; line-height: 1.25; color: #fff; margin: 10px 0 6px; }
-    .cover-sub { font-size: 11px; color: #b8c7e0; }
-    .pub-item {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-      padding: 9px 11px; margin-bottom: 8px; font-size: 12px;
-    }
-    .pub-item-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-family: var(--mono); font-size: 10.5px; color: var(--blue); text-transform: uppercase; }
-
-    /* Code Preview */
+    .cover-corner { align-self: flex-start; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: var(--gold); color: #09090b; }
+    .cover-big { font-size: 19px; font-weight: 800; line-height: 1.25; color: #fff; margin: 10px 0 6px; }
+    .cover-sub { font-size: 11px; color: var(--muted); }
+    .pub-item { background: var(--surface-3); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; font-size: 12px; }
+    .pub-item-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; }
     .code-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
     pre.code-view {
-      background: #070a10; border: 1px solid var(--border); border-radius: 8px;
-      padding: 12px; font-family: var(--mono); font-size: 11.5px; color: #c9d1d9;
-      max-height: 365px; overflow: auto; white-space: pre; line-height: 1.5;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-family: var(--mono); font-size: 11.5px; color: var(--fg-soft);
+      max-height: 360px; overflow: auto; white-space: pre; line-height: 1.5;
     }
 
-    /* Right Column: Immersive Device Previewer */
+    /* Right Column: Live Stage Monitor */
     .stage-col { display: flex; flex-direction: column; gap: 14px; }
     .device-frame {
-      width: 100%; max-width: 276px; margin: 0 auto;
-      padding: 8px; border-radius: 24px;
-      background: linear-gradient(145deg, #252c3b, #0e131d);
+      width: 100%; max-width: 272px; margin: 0 auto;
+      padding: 7px; border-radius: 24px;
+      background: linear-gradient(145deg, #27272a, #09090b);
       border: 1px solid rgba(255,255,255,0.14);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
       transition: max-width 0.2s ease, border-radius 0.2s ease;
     }
     .device-frame.landscape { max-width: 100%; border-radius: 14px; padding: 6px; }
     .stage-vp {
       width: 100%; aspect-ratio: 9 / 16;
-      border-radius: 17px; background: #0b1020; position: relative; overflow: hidden;
+      border-radius: 17px; background: #09090b; position: relative; overflow: hidden;
       transition: aspect-ratio 0.2s ease;
     }
     .stage-vp.aspect-16-9 { aspect-ratio: 16 / 9; border-radius: 9px; }
     .stage-vp.aspect-1-1 { aspect-ratio: 1 / 1; border-radius: 14px; }
     .stage-bg-layer {
       position: absolute; inset: -6%;
-      background: radial-gradient(circle at 50% 30%, rgba(47,129,247,0.35), #0b1020 72%);
+      background: radial-gradient(circle at 50% 30%, rgba(96,165,250,0.24), #09090b 72%);
       transition: transform 0.35s ease, background 0.3s ease;
     }
     .stage-vp.playing.motion-zoom-in .stage-bg-layer { transform: scale(1.09); }
@@ -455,232 +431,202 @@ export function renderStudioHtml() {
     .stage-vp.playing.motion-zoom-out .stage-bg-layer { transform: scale(0.96); }
     .stage-vp.playing.motion-pan-left .stage-bg-layer { transform: translateX(-4%) scale(1.06); }
     .stage-vp.playing.motion-pan-right .stage-bg-layer { transform: translateX(4%) scale(1.06); }
-
     .notch {
       position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
-      width: 68px; height: 14px; border-radius: 999px; background: #05070b; z-index: 4;
+      width: 64px; height: 13px; border-radius: 999px; background: #050506; z-index: 4;
     }
     .stage-vp.aspect-16-9 .notch, .stage-vp.aspect-1-1 .notch { display: none; }
-    .accent-bar { position: absolute; left: 0; right: 0; height: 4px; background: var(--gold); z-index: 3; transition: background 0.25s; }
+    .accent-bar { position: absolute; left: 0; right: 0; height: 3px; background: var(--gold); z-index: 3; transition: background 0.25s; }
     .accent-bar.top { top: 0; }
-    .accent-bar.bot { bottom: 0; opacity: 0.65; }
+    .accent-bar.bot { bottom: 0; opacity: 0.6; }
     .safe-guide {
       position: absolute; inset: 12% 13% 20% 7%;
-      border: 1px dashed rgba(88, 166, 255, 0.45); border-radius: 8px;
+      border: 1px dashed rgba(96, 165, 250, 0.45); border-radius: 8px;
       pointer-events: none; display: none; z-index: 4;
     }
     .stage-vp.show-guides .safe-guide { display: block; }
     .stage-hud {
-      position: absolute; top: 26px; left: 12px; right: 12px; z-index: 3;
-      display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: rgba(255,255,255,0.68);
+      position: absolute; top: 24px; left: 12px; right: 12px; z-index: 3;
+      display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9px; color: rgba(255,255,255,0.65);
     }
     .stage-vp.aspect-16-9 .stage-hud { top: 10px; }
     .hook-banner {
       position: absolute; top: 14%; left: 9%; right: 9%; z-index: 4;
-      background: rgba(7, 10, 16, 0.84); border: 1px solid rgba(245, 197, 66, 0.7);
-      color: var(--gold); font-weight: 800; font-size: 13px; text-align: center;
-      padding: 6px 10px; border-radius: 8px; display: none;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+      background: rgba(9, 9, 11, 0.86); border: 1px solid rgba(250, 204, 21, 0.65);
+      color: var(--gold); font-weight: 700; font-size: 12.5px; text-align: center;
+      padding: 5px 9px; border-radius: 7px; display: none;
     }
-    .stage-center {
-      position: absolute; top: 37%; left: 10%; right: 10%; text-align: center; z-index: 3; pointer-events: none;
-    }
+    .stage-center { position: absolute; top: 37%; left: 10%; right: 10%; text-align: center; z-index: 3; pointer-events: none; }
     .stage-motion-tag {
-      display: inline-block; font-family: var(--mono); font-size: 9.5px; padding: 2px 8px;
-      border-radius: 999px; background: rgba(255,255,255,0.12); color: #eef3f9; margin-bottom: 8px;
+      display: inline-block; font-family: var(--mono); font-size: 9px; padding: 2px 8px;
+      border-radius: 999px; background: rgba(255,255,255,0.1); color: var(--fg); margin-bottom: 8px;
     }
-    .stage-headline { font-size: 15px; font-weight: 800; text-shadow: 0 2px 12px rgba(0,0,0,0.65); }
+    .stage-headline { font-size: 14.5px; font-weight: 700; text-shadow: 0 2px 10px rgba(0,0,0,0.65); }
     .stage-sub {
       position: absolute; bottom: 19%; left: 8%; right: 8%; z-index: 4;
-      text-align: center; font-size: 15px; font-weight: 800; line-height: 1.38; color: #fff;
-      text-shadow: -1.5px -1.5px 0 #070a10, 1.5px -1.5px 0 #070a10, -1.5px 1.5px 0 #070a10, 1.5px 1.5px 0 #070a10, 0 4px 16px rgba(0,0,0,0.8);
+      text-align: center; font-size: 14.5px; font-weight: 800; line-height: 1.38; color: #fff;
+      text-shadow: -1.5px -1.5px 0 #09090b, 1.5px -1.5px 0 #09090b, -1.5px 1.5px 0 #09090b, 1.5px 1.5px 0 #09090b, 0 4px 14px rgba(0,0,0,0.8);
     }
-    .stage-sub .hl { color: var(--gold); font-size: 1.12em; }
+    .stage-sub .hl { color: var(--gold); font-size: 1.1em; }
     .stage-sub.theme-neon .hl { color: var(--cyan); }
-    .stage-sub.theme-minimal { background: rgba(7, 10, 16, 0.88); padding: 6px 10px; border-radius: 7px; text-shadow: none; }
+    .stage-sub.theme-minimal { background: rgba(9, 9, 11, 0.9); padding: 5px 9px; border-radius: 6px; text-shadow: none; }
     .stage-sub.theme-minimal .hl { color: var(--green); }
 
     .ctrl-bar { display: flex; align-items: center; gap: 7px; margin-top: 12px; }
-    .scrubber { flex: 1; accent-color: var(--blue); cursor: pointer; }
-    .tc { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 76px; text-align: right; }
+    .scrubber { flex: 1; accent-color: var(--fg); cursor: pointer; }
+    .tc { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 74px; text-align: right; }
 
-    /* Subject Asset Cards & NLE Software Grid (v0.3) */
-    .nle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 9px; }
-    .nle-card {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
-      padding: 11px; display: flex; flex-direction: column; gap: 6px;
-    }
-    .nle-card.ready { border-color: rgba(63, 185, 80, 0.45); }
-    .nle-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
-    .nle-meta { font-size: 10.5px; color: var(--muted); font-family: var(--mono); word-break: break-all; }
-    .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; }
-    .asset-card {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-      padding: 9px 10px; font-size: 11.5px; display: flex; flex-direction: column; gap: 5px;
-    }
-    .asset-card.person { border-color: rgba(245, 197, 66, 0.42); }
-    .auto-box {
-      background: linear-gradient(145deg, rgba(31,111,235,0.12), rgba(163,113,247,0.08));
-      border: 1px solid rgba(88, 166, 255, 0.32); border-radius: 9px; padding: 10px; margin-bottom: 12px;
-    }
-
-    /* Floating Toast */
+    /* Toast */
     .toast-float {
-      position: fixed; right: 22px; bottom: 22px; z-index: 80;
-      max-width: 390px; padding: 10px 14px; border-radius: 10px;
-      background: rgba(18, 23, 33, 0.96); border: 1px solid rgba(88, 166, 255, 0.5);
-      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
-      font-size: 12px; color: #e6edf3; font-family: var(--mono);
-      opacity: 0; transform: translateY(10px); pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.18s ease;
+      position: fixed; right: 20px; bottom: 20px; z-index: 80;
+      max-width: 380px; padding: 10px 14px; border-radius: 9px;
+      background: #18181b; border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+      font-size: 12px; color: var(--fg); font-family: var(--sans);
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
       white-space: pre-wrap; word-break: break-word;
     }
     .toast-float.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
-  <div class="bg-stage">
-    <div class="bg-aurora aurora-a"></div>
-    <div class="bg-aurora aurora-b"></div>
-    <div class="bg-aurora aurora-c"></div>
-    <div class="bg-grid"></div>
-  </div>
+  <div class="bg-stage"><div class="bg-dots"></div></div>
 
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">CF</div>
-      <div class="crumb">
-        <span class="owner">yiyikingyi-hub</span>
-        <span class="sep">/</span>
-        <span class="repo">clipforge</span>
-        <span class="badge">v0.3.0</span>
-        <span class="badge">Zero-Deps · Multi-NLE</span>
-      </div>
+      <span class="brand-title">ClipForge Studio</span>
+      <span class="brand-ver">v0.3.0</span>
     </div>
     <div class="topbar-right">
-      <span id="pill-latency" class="badge speed"><i class="dot"></i> ready</span>
-      <span id="pill-ai" class="badge">AI: probing...</span>
-      <span id="pill-ffmpeg" class="badge">FFmpeg: probing...</span>
+      <span id="pill-engine" class="badge"><i class="dot"></i> 初始化中</span>
+      <span id="pill-nle" class="badge">探测本地软件...</span>
+      <button class="btn btn-sm btn-primary" id="btn-export-top" disabled>导出全套工程</button>
     </div>
   </header>
 
   <main class="workspace">
-    <!-- Left Column: Categorized Ingest & Visual Template Selector -->
+    <!-- Left Column: Clean Mode Switcher & Configuration -->
     <section class="panel">
       <div class="panel-hd">
-        <span>1. 高精度资料采集与分类配置</span>
-        <label for="file-upload" class="btn btn-sm" style="margin:0;cursor:pointer">📂 导入文件</label>
+        <span>素材与脚本配置</span>
+        <label for="file-upload" class="btn btn-sm" style="margin:0;cursor:pointer">导入文件</label>
         <input id="file-upload" type="file" accept=".md,.txt,.srt,.html" style="display:none" />
       </div>
       <div class="panel-bd">
-        <div class="auto-box">
-          <div class="section-lbl" style="margin:0 0 6px">
-            <span style="color:var(--blue)">🤖 单目录全自动识别并开剪</span>
-            <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">人物+脚本+空镜+音效</span>
+        <div class="mode-switch">
+          <button class="mode-btn active" data-mode="script">脚本 / 字幕创作</button>
+          <button class="mode-btn" data-mode="folder">文件夹自动开剪</button>
+        </div>
+
+        <!-- Mode A: Script / SRT -->
+        <div id="mode-script" class="mode-pane active">
+          <div class="section-lbl">
+            <span>快速体验模板</span>
+            <span style="font-size:10.5px;color:var(--subtle)">支持拖拽 MD / TXT / SRT</span>
           </div>
-          <div style="display:flex;gap:6px">
-            <input id="auto-folder-path" placeholder="输入混合素材与脚本目录路径（如 E:\\shoot-01）" style="font-size:12px;padding:6px 9px" />
-            <button class="btn btn-sm btn-glow" id="btn-auto-folder" style="white-space:nowrap">⚡ 自动开剪</button>
+          <div id="sample-pills" class="pill-group"></div>
+
+          <div id="drop-wrap" class="drop-wrap" style="margin-top:8px">
+            <textarea id="source-text" placeholder="粘贴脚本、文章或播客 SRT 字幕，或直接拖拽文件到此区域... (Ctrl+Enter 开始剪辑)"></textarea>
           </div>
+
+          <div class="section-lbl"><span>关联本地素材目录（可选）</span></div>
+          <input id="assets-dir" placeholder="留空自动生成动态视觉卡片，或填写本地素材路径 ./footage" />
+        </div>
+
+        <!-- Mode B: Single-Folder Auto-Edit -->
+        <div id="mode-folder" class="mode-pane">
+          <div class="section-lbl"><span>混合素材文件夹路径</span></div>
+          <input id="auto-folder-path" placeholder="例如 ./my-shoot-folder（自动识别人物、空镜、脚本与音效）" />
+          <p style="font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.5">
+            自动扫描目录内的脚本/SRT、人物口播、人物特写、产品录屏、空镜、BGM 与转场音效，按 A/B-Roll 电影感节奏一键成片。
+          </p>
+          <button class="btn btn-primary" id="btn-auto-folder" style="width:100%;margin-top:10px">
+            自动识别并生成时间轴
+          </button>
         </div>
 
         <div class="section-lbl">
-          <span>一键体验赛道示例</span>
-          <span style="font-family:var(--mono);font-size:10px;color:var(--subtle)">支持拖拽 MD / TXT / SRT</span>
-        </div>
-        <div id="sample-pills" class="pill-group"></div>
-
-        <div id="drop-wrap" class="drop-wrap" style="margin-top:9px">
-          <textarea id="source-text" placeholder="粘贴文章、产品资料、脚本要点或播客 SRT 字幕，或直接把文件拖到这里... (Ctrl+Enter 极速拆解)"></textarea>
-        </div>
-
-        <div class="section-lbl">
-          <span>爆款结构模板分类（6 大赛道）</span>
-          <span id="tpl-active-id" style="font-family:var(--mono);font-size:10px;color:var(--blue)">hook-pain-solution</span>
+          <span>爆款叙事模板</span>
+          <span id="tpl-active-id" style="font-family:var(--mono);font-size:10px;color:var(--subtle)">hook-pain-solution</span>
         </div>
         <div id="cat-pills" class="pill-group"></div>
         <div id="tpl-grid" class="tpl-grid"></div>
 
-        <div class="section-lbl"><span>画幅安全区预设</span></div>
+        <div class="section-lbl"><span>画幅比例</span></div>
         <div id="aspect-grid" class="seg-grid-3">
           <button class="opt-card active" data-aspect="9:16"><div class="big">9:16</div><div class="sm">抖音 / Shorts</div></button>
           <button class="opt-card" data-aspect="16:9"><div class="big">16:9</div><div class="sm">B站 / YouTube</div></button>
           <button class="opt-card" data-aspect="1:1"><div class="big">1:1</div><div class="sm">小红书 / 方形</div></button>
         </div>
 
-        <div class="section-lbl"><span>动态高亮 ASS 字幕皮肤</span></div>
+        <div class="section-lbl"><span>高亮字幕风格</span></div>
         <div id="theme-grid" class="seg-grid-3">
-          <button class="opt-card active" data-theme="cyber-gold"><div class="big"><i class="swatch" style="background:#f5c542"></i>黑金</div><div class="sm">Cyber Gold</div></button>
+          <button class="opt-card active" data-theme="cyber-gold"><div class="big"><i class="swatch" style="background:#facc15"></i>黑金</div><div class="sm">Cyber Gold</div></button>
           <button class="opt-card" data-theme="neon-impact"><div class="big"><i class="swatch" style="background:#38bdf8"></i>霓虹</div><div class="sm">Neon Tech</div></button>
-          <button class="opt-card" data-theme="minimal-clean"><div class="big"><i class="swatch" style="background:#3fb950"></i>极简</div><div class="sm">Clean Box</div></button>
+          <button class="opt-card" data-theme="minimal-clean"><div class="big"><i class="swatch" style="background:#4ade80"></i>极简</div><div class="sm">Clean Box</div></button>
         </div>
 
         <div class="section-lbl">
-          <span>口播语速节奏</span>
-          <span id="speed-val" style="font-family:var(--mono);color:var(--gold)">1.05x</span>
+          <span>口播语速</span>
+          <span id="speed-val" style="font-family:var(--mono);color:var(--fg-soft)">1.05x</span>
         </div>
-        <input id="speech-rate" type="range" min="0.85" max="1.30" step="0.05" value="1.05" style="padding:0;accent-color:var(--gold)" />
-
-        <div class="section-lbl"><span>本地素材目录（可选，留空自动生成动态卡片）</span></div>
-        <input id="assets-dir" placeholder="例如 E:\\footage\\demo（支持视频/图片/BGM自动索引）" />
+        <input id="speech-rate" type="range" min="0.85" max="1.30" step="0.05" value="1.05" style="padding:0;accent-color:var(--fg)" />
 
         <div style="display:flex;gap:8px;margin-top:14px">
           <button class="btn btn-primary" id="btn-plan" style="flex:1">
-            ⚡ 采集 & 智能剪辑 <span class="kbd">Ctrl+↵</span>
-          </button>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <button class="btn btn-glow" id="btn-export" disabled style="flex:1">
-            📦 一键导出全套工程包（ASS + FFmpeg + 剪映草稿）
+            开始智能剪辑 <span class="kbd">Ctrl+↵</span>
           </button>
         </div>
       </div>
     </section>
 
-    <!-- Center Column: KPIs, Hook Switcher, Multi-Track Timeline & 4 Tabs -->
+    <!-- Center Column: Overview, 5-Track Timeline & Tabs -->
     <section class="center-col">
       <div class="panel">
         <div class="panel-hd">
-          <span>2. 爆款潜力评估 & 3 秒钩子切换器</span>
-          <span id="mode-badge" class="badge">READY</span>
+          <span>成片评估与 3 秒开场切换</span>
+          <span id="mode-badge" class="badge">就绪</span>
         </div>
         <div class="panel-bd">
           <div class="kpi-grid">
-            <div class="kpi k-gold">
+            <div class="kpi">
               <div class="kpi-lbl"><span>爆款评分</span><span>/100</span></div>
               <div class="kpi-val" id="m-score" style="color:var(--gold)">--</div>
               <div class="mini-bar"><i id="bar-score" style="width:0%"></i></div>
             </div>
             <div class="kpi">
-              <div class="kpi-lbl"><span>总时长</span><span id="m-aspect-tag">9:16</span></div>
-              <div class="kpi-val" id="m-dur" style="color:var(--blue)">--</div>
+              <div class="kpi-lbl"><span>成片时长</span><span id="m-aspect-tag">9:16</span></div>
+              <div class="kpi-val" id="m-dur">--</div>
               <div class="kpi-sub" id="m-avg">平均切镜 --</div>
             </div>
             <div class="kpi">
               <div class="kpi-lbl"><span>分镜 / 字幕</span><span>SYNC</span></div>
               <div class="kpi-val" id="m-scenes">--</div>
-              <div class="kpi-sub" id="m-subs">高亮字幕 -- 条</div>
+              <div class="kpi-sub" id="m-subs">动态关键词高亮</div>
             </div>
-            <div class="kpi k-green">
-              <div class="kpi-lbl"><span>采集提纯</span><span>SPEED</span></div>
-              <div class="kpi-val" id="m-ingest-ms" style="color:var(--green)">--</div>
-              <div class="kpi-sub" id="m-noise">去噪/去重 --</div>
+            <div class="kpi">
+              <div class="kpi-lbl"><span>已匹配素材</span><span>A/B-ROLL</span></div>
+              <div class="kpi-val" id="m-assets">--</div>
+              <div class="kpi-sub" id="m-noise">智能提纯就绪</div>
             </div>
           </div>
 
           <div class="section-lbl" style="margin-top:12px">
-            <span>一键替换前 3 秒黄金开场钩子（点击即应用到第 1 镜）</span>
+            <span>3 秒黄金开场备选（点击一键替换第 1 镜）</span>
           </div>
           <div id="hooks-grid" class="hooks-grid">
-            <div class="hook-card" style="grid-column:1/-1;cursor:default;color:var(--muted);font-size:12px">运行一次采集编排后，将自动生成 3 种不同风格的 3 秒爆款开场供一键切换。</div>
+            <div class="hook-card" style="grid-column:1/-1;cursor:default;color:var(--muted);font-size:12px">生成时间轴后，自动提供 3 种不同节奏的开场钩子。</div>
           </div>
         </div>
       </div>
 
       <div class="panel">
         <div class="panel-hd">
-          <span>3. 毫秒级四轨时间轴（点击任意位置精准定位预览）</span>
-          <span id="tl-summary" style="font-family:var(--mono);color:var(--muted)">0.00s</span>
+          <span>多轨时间轴</span>
+          <span id="tl-summary" style="font-family:var(--mono);font-size:11px;color:var(--muted)">0.00s</span>
         </div>
         <div class="panel-bd">
           <div id="timeline-box" class="tl-wrap">
@@ -691,35 +637,42 @@ export function renderStudioHtml() {
 
       <div class="panel">
         <div class="tab-bar">
-          <button class="tab-btn active" data-tab="storyboard">🎬 分镜导演台 <span class="tab-cnt" id="cnt-scenes">0</span></button>
-          <button class="tab-btn" data-tab="subjects">🎭 人物与素材库 <span class="tab-cnt" id="cnt-assets">0</span></button>
-          <button class="tab-btn" data-tab="ingest">🔬 采集诊断 <span class="tab-cnt" id="cnt-segs">0</span></button>
-          <button class="tab-btn" data-tab="publish">🚀 发布包</button>
-          <button class="tab-btn" data-tab="nle">🎛️ 调用软件剪辑 <span class="tab-cnt" id="cnt-nles">0</span></button>
-          <button class="tab-btn" data-tab="code">💻 源码下载</button>
+          <button class="tab-btn active" data-tab="storyboard">分镜导演台 <span class="tab-cnt" id="cnt-scenes">0</span></button>
+          <button class="tab-btn" data-tab="subjects">人物与素材 <span class="tab-cnt" id="cnt-assets">0</span></button>
+          <button class="tab-btn" data-tab="nle">调用剪辑软件 <span class="tab-cnt" id="cnt-nles">0</span></button>
+          <button class="tab-btn" data-tab="publish">发布文案包</button>
+          <button class="tab-btn" data-tab="ingest">采集诊断 <span class="tab-cnt" id="cnt-segs">0</span></button>
+          <button class="tab-btn" data-tab="code">工程源码</button>
           <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
-            <button class="btn btn-sm" id="btn-add-scene" disabled>+ 加一镜</button>
-            <button class="btn btn-sm btn-glow" id="btn-rebuild" disabled>↻ 应用修改</button>
+            <button class="btn btn-sm" id="btn-add-scene" disabled>+ 新增镜头</button>
+            <button class="btn btn-sm btn-glow" id="btn-rebuild" disabled>应用修改</button>
           </div>
         </div>
         <div class="panel-bd">
           <div id="pane-storyboard" class="tab-pane active">
             <div id="scenes-list" class="scenes-list">
-              <div style="color:var(--muted);font-size:12px">点击左侧“采集 & 智能剪辑”或“单目录自动开剪”生成交互式分镜表。</div>
+              <div style="color:var(--muted);font-size:12px">在左侧选择模板或混合素材文件夹后，点击「开始智能剪辑」即可生成交互式分镜。</div>
             </div>
           </div>
 
           <div id="pane-subjects" class="tab-pane">
             <div id="subject-summary" class="chip-wrap" style="margin-top:0;margin-bottom:10px"></div>
             <div id="subject-grid" class="asset-grid">
-              <div style="color:var(--muted);font-size:12px">指定本地素材目录或使用“单目录自动开剪”后，在此查看自动识别的人物特写、口播主镜、空镜、产品录屏、BGM 与转场音效。</div>
+              <div style="color:var(--muted);font-size:12px">指定素材目录或使用「文件夹自动开剪」后，在此查看自动识别的人物特写、口播主镜、空镜、产品录屏、BGM 与转场音效。</div>
             </div>
           </div>
 
-          <div id="pane-ingest" class="tab-pane">
-            <div id="ingest-meta" class="chip-wrap" style="margin-top:0;margin-bottom:10px"></div>
-            <div id="ingest-list" class="seg-list">
-              <div style="color:var(--muted);font-size:12px">运行采集后查看句级钩子评分、信息密度与提纯明细。</div>
+          <div id="pane-nle" class="tab-pane">
+            <div class="section-lbl" style="margin-top:0">
+              <span>本机可用剪辑软件与导出引擎</span>
+              <button class="btn btn-sm" id="btn-refresh-nles">重新探测</button>
+            </div>
+            <div id="nle-grid" class="nle-grid"></div>
+            <div class="section-lbl"><span>自定义外部剪辑软件 / CLI 钩子</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:7px">
+              <input id="custom-bin" placeholder="外部软件可执行文件路径" />
+              <input id="custom-args" placeholder="参数模板（支持 {timeline},{fcpxml},{capcutDir}）" value="{timeline}" />
+              <button class="btn btn-sm btn-glow" id="btn-run-custom">执行调用</button>
             </div>
           </div>
 
@@ -727,17 +680,10 @@ export function renderStudioHtml() {
             <div id="publish-box" style="color:var(--muted);font-size:12px">生成时间轴后自动产出封面大字、各平台标题、推荐标签与置顶互动评论。</div>
           </div>
 
-          <div id="pane-nle" class="tab-pane">
-            <div class="section-lbl" style="margin-top:0">
-              <span>已探测本机剪辑软件与导出引擎（一键调用或同步草稿）</span>
-              <button class="btn btn-sm" id="btn-refresh-nles">↻ 重新探测</button>
-            </div>
-            <div id="nle-grid" class="nle-grid"></div>
-            <div class="section-lbl"><span>自定义外部剪辑软件 / CLI 钩子</span></div>
-            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:7px">
-              <input id="custom-bin" placeholder="外部软件可执行文件路径（如 shotcut / melt / 自定义脚本）" />
-              <input id="custom-args" placeholder="参数模板（支持 {timeline},{fcpxml},{capcutDir}）" value="{timeline}" />
-              <button class="btn btn-sm btn-glow" id="btn-run-custom">▶ 执行调用</button>
+          <div id="pane-ingest" class="tab-pane">
+            <div id="ingest-meta" class="chip-wrap" style="margin-top:0;margin-bottom:10px"></div>
+            <div id="ingest-list" class="seg-list">
+              <div style="color:var(--muted);font-size:12px">运行采集后查看句级钩子评分、信息密度与提纯明细。</div>
             </div>
           </div>
 
@@ -753,21 +699,21 @@ export function renderStudioHtml() {
                 <button class="pill-btn" data-code="ffmpegSh">render.sh</button>
               </div>
               <div style="display:flex;gap:6px">
-                <button class="btn btn-sm" id="btn-copy-code">📋 复制</button>
-                <button class="btn btn-sm btn-glow" id="btn-dl-code">⬇ 下载此文件</button>
+                <button class="btn btn-sm" id="btn-copy-code">复制</button>
+                <button class="btn btn-sm btn-glow" id="btn-dl-code">下载文件</button>
               </div>
             </div>
-            <pre id="code-view" class="code-view">// 生成时间轴后在此预览并下载 ASS / SRT / FCPXML / Premiere XML / 剪映草稿 / FFmpeg 源码</pre>
+            <pre id="code-view" class="code-view">// 生成时间轴后在此预览并下载工程源码</pre>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Right Column: Immersive Device Previewer -->
+    <!-- Right Column: Live Stage Monitor -->
     <aside class="stage-col">
       <div class="panel">
         <div class="panel-hd">
-          <span>4. 实时动态成片监视器</span>
+          <span>实时成片预览</span>
           <div style="display:flex;gap:5px">
             <button class="btn btn-sm" id="btn-rate">1.0x</button>
             <button class="btn btn-sm" id="btn-guides">安全区</button>
@@ -787,10 +733,10 @@ export function renderStudioHtml() {
               </div>
               <div id="stage-hook-banner" class="hook-banner"></div>
               <div class="stage-center">
-                <div id="stage-motion" class="stage-motion-tag">READY TO DIRECT</div>
-                <div id="stage-beat" class="stage-headline">高精度采集 · 自动剪辑</div>
+                <div id="stage-motion" class="stage-motion-tag">READY</div>
+                <div id="stage-beat" class="stage-headline">等待生成成片预览</div>
               </div>
-              <div id="stage-subtitle" class="stage-sub">选择一个赛道示例，3 秒体验全自动爆款时间轴与高亮字幕预览</div>
+              <div id="stage-subtitle" class="stage-sub">选择示例或导入素材目录，即可实时预览分镜与动态高亮字幕</div>
             </div>
           </div>
 
@@ -799,8 +745,8 @@ export function renderStudioHtml() {
             <input id="scrubber" class="scrubber" type="range" min="0" max="1000" value="0" disabled />
             <span id="timecode" class="tc">0.0s / 0.0s</span>
           </div>
-          <div style="margin-top:8px;font-size:11px;color:var(--muted);text-align:center">
-            点击任意分镜卡或时间轴轨道即可即时跳转预览
+          <div style="margin-top:8px;font-size:11px;color:var(--subtle);text-align:center">
+            点击任意分镜卡或时间轴轨道即可精准跳转
           </div>
         </div>
       </div>
@@ -855,19 +801,15 @@ export function renderStudioHtml() {
     }
 
     async function apiFetch(url, opts) {
-      const t0 = performance.now();
       const res = await fetch(url, opts);
       const data = await res.json();
-      const rtt = (performance.now() - t0).toFixed(1);
-      const srv = res.headers.get('X-Response-Time');
-      $('pill-latency').innerHTML = '<i class="dot"></i> ' + (srv ? 'srv ' + srv : rtt + 'ms');
       if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
       return data;
     }
 
     function renderTemplateCatalog() {
       if (!state.catalog) return;
-      const cats = [{ id: 'all', labelZh: '全部模板' }, ...Object.values(state.catalog.categories)];
+      const cats = [{ id: 'all', labelZh: '全部' }, ...Object.values(state.catalog.categories)];
       const catWrap = $('cat-pills');
       catWrap.innerHTML = '';
       cats.forEach((cat) => {
@@ -889,7 +831,7 @@ export function renderStudioHtml() {
         const card = document.createElement('button');
         card.className = 'tpl-card' + (state.selectedTemplate === t.id ? ' active' : '');
         card.innerHTML =
-          '<div class="tpl-top"><span class="tpl-badge">' + escapeHtml(t.badge || t.category) + '</span><span class="tpl-dur">~' + t.targetDurationSec + 's · ' + t.beats.length + '镜</span></div>' +
+          '<div class="tpl-top"><span class="tpl-badge">' + escapeHtml(t.badge || t.category) + '</span><span class="tpl-dur">~' + t.targetDurationSec + 's</span></div>' +
           '<div class="tpl-name">' + escapeHtml(t.nameZh) + '</div>' +
           '<div class="tpl-desc">' + escapeHtml(t.descriptionZh || t.description) + '</div>';
         card.addEventListener('click', () => {
@@ -905,17 +847,21 @@ export function renderStudioHtml() {
       const grid = $('nle-grid');
       if (!state.nles?.engines) return;
       const list = Object.values(state.nles.engines);
-      $('cnt-nles').textContent = list.filter((e) => e.available).length;
+      const readyCount = list.filter((e) => e.available).length;
+      $('cnt-nles').textContent = readyCount;
+      const pillNle = $('pill-nle');
+      pillNle.innerHTML = '<i class="dot"></i> 本机已就绪 ' + readyCount + ' 款软件';
+      pillNle.className = 'badge ' + (readyCount > 0 ? 'ok' : '');
+
       grid.innerHTML = '';
       list.forEach((eng) => {
         const card = document.createElement('div');
         card.className = 'nle-card' + (eng.available ? ' ready' : '');
-        const badge = eng.available ? '<span class="badge ok">已就绪</span>' : '<span class="badge warn">仅导出</span>';
-        const btnLabel = eng.id === 'ffmpeg' ? '🎬 直接渲染 MP4' : (eng.available ? '🚀 导出并拉起软件' : '📦 导出对应工程');
+        const badge = eng.available ? '<span class="badge ok">已就绪</span>' : '<span class="badge">可导出</span>';
+        const btnLabel = eng.id === 'ffmpeg' ? '直接渲染 MP4' : (eng.available ? '导出并调用软件' : '导出工程文件');
         card.innerHTML =
           '<div class="nle-hd"><span>' + escapeHtml(eng.nameZh) + '</span>' + badge + '</div>' +
           '<div class="nle-meta">' + escapeHtml(eng.exportFormat) + '</div>' +
-          '<div class="nle-meta" style="color:var(--subtle)">' + escapeHtml(eng.executable || eng.draftRoot || '未在默认路径检测到本机安装') + '</div>' +
           '<button class="btn btn-sm ' + (eng.available ? 'btn-primary' : 'btn-glow') + '" data-invoke-nle="' + escapeHtml(eng.id) + '">' + btnLabel + '</button>';
         grid.appendChild(card);
       });
@@ -935,10 +881,10 @@ export function renderStudioHtml() {
       const s = mi.subjectSummary || {};
       $('cnt-assets').textContent = mi.assets.length;
       sumEl.innerHTML =
-        '<span class="chip">🎭 人物素材 ' + (s.personAssets || 0) + '</span>' +
-        '<span class="chip blue">🎥 A-Roll 主镜 ' + (s.aRollCount || 0) + '</span>' +
-        '<span class="chip green">🖼 B-Roll 空镜/录屏 ' + (s.bRollCount || 0) + '</span>' +
-        '<span class="chip">🎵 BGM ' + (s.bgmCount || 0) + ' · SFX ' + (s.sfxCount || 0) + '</span>';
+        '<span class="chip gold">人物素材 ' + (s.personAssets || 0) + '</span>' +
+        '<span class="chip blue">A-Roll 主镜 ' + (s.aRollCount || 0) + '</span>' +
+        '<span class="chip green">B-Roll 空镜/录屏 ' + (s.bRollCount || 0) + '</span>' +
+        '<span class="chip">BGM ' + (s.bgmCount || 0) + ' · SFX ' + (s.sfxCount || 0) + '</span>';
       grid.innerHTML = '';
       mi.assets.forEach((a) => {
         const sp = a.subjectProfile || {};
@@ -954,7 +900,7 @@ export function renderStudioHtml() {
 
     async function invokeNleFromUi(engine, launch) {
       if (!state.timeline || !state.storyboard) return showToast('请先生成时间轴再调用剪辑软件');
-      showToast('🎛️ 正在导出工程并调度 ' + engine + ' ...');
+      showToast('正在导出工程并调度 ' + engine + ' ...');
       try {
         const payload = { brief: state.brief, storyboard: state.storyboard, timeline: state.timeline, engine, launch };
         if (engine === 'custom') {
@@ -966,7 +912,7 @@ export function renderStudioHtml() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        showToast('✅ ' + (data.nle?.message || '已完成') + '\\n输出目录: ' + data.outputDir);
+        showToast((data.nle?.message || '已完成') + '\\n输出目录: ' + data.outputDir);
       } catch (err) {
         showToast('调用失败: ' + err.message);
       }
@@ -974,7 +920,7 @@ export function renderStudioHtml() {
 
     async function runAutoFolder() {
       const workspaceDir = $('auto-folder-path').value.trim();
-      if (!workspaceDir) return showToast('请先输入一个包含脚本/素材的本地目录路径');
+      if (!workspaceDir) return showToast('请先输入一个包含脚本或素材的本地目录路径');
       stopPlayback();
       $('btn-auto-folder').disabled = true;
       try {
@@ -997,7 +943,7 @@ export function renderStudioHtml() {
         $('assets-dir').value = data.workspaceDir;
         $('source-text').value = '# ' + data.brief.title + '\\n\\n' + data.brief.segments.map((s) => s.text).join('\\n');
         renderWorkspace();
-        showToast('🤖 自动识别完成（' + data.computeMs + 'ms）· 发现 ' + (data.mediaIndex?.summary?.total || 0) + ' 个素材，已完成 A/B-Roll 编排！');
+        showToast('自动识别完成：发现 ' + (data.mediaIndex?.summary?.total || 0) + ' 个素材并完成 A/B-Roll 编排');
       } catch (err) {
         showToast('自动识别失败: ' + err.message);
       } finally {
@@ -1012,13 +958,9 @@ export function renderStudioHtml() {
         state.nles = nles;
         renderNlePanel();
 
-        const aiEl = $('pill-ai');
-        aiEl.innerHTML = '<i class="dot"></i> ' + (status.ai.enabled ? 'AI: ' + status.ai.model : 'AI: Offline Heuristic');
-        aiEl.className = 'badge ' + (status.ai.enabled ? 'ok' : 'warn');
-
-        const ffEl = $('pill-ffmpeg');
-        ffEl.innerHTML = '<i class="dot"></i> ' + (status.ffmpeg.available ? 'FFmpeg Ready' : 'FFmpeg Script Mode');
-        ffEl.className = 'badge ' + (status.ffmpeg.available ? 'ok' : 'warn');
+        const engEl = $('pill-engine');
+        engEl.innerHTML = '<i class="dot"></i> ' + (status.ai.enabled ? 'AI 增强模式' : '本地极速引擎');
+        engEl.className = 'badge ok';
 
         const sWrap = $('sample-pills');
         sWrap.innerHTML = '';
@@ -1036,7 +978,7 @@ export function renderStudioHtml() {
               $('tpl-active-id').textContent = sample.recommendedTemplate;
               renderTemplateCatalog();
             }
-            showToast('已加载示例「' + s.label + '」，并自动匹配推荐模板 ' + (sample.recommendedTemplate || ''));
+            showToast('已加载示例「' + s.label + '」');
           });
           sWrap.appendChild(b);
         });
@@ -1072,10 +1014,10 @@ export function renderStudioHtml() {
       $('stage-res-tag').textContent = tl.aspect.width + '×' + tl.aspect.height;
       if (clip) {
         vp.classList.add('motion-' + (clip.motion || 'zoom-in'));
-        $('stage-bg').style.background = 'radial-gradient(circle at 50% 28%, ' + (clip.palette?.secondary || '#2f81f7') + '40, ' + (clip.palette?.bg || '#0b1020') + ' 72%)';
-        $('stage-top').style.background = clip.palette?.accent || '#f5c542';
-        $('stage-bot').style.background = clip.palette?.accent || '#f5c542';
-        $('stage-scene-tag').textContent = clip.sceneId.toUpperCase() + ' · ' + clip.role.toUpperCase();
+        $('stage-bg').style.background = 'radial-gradient(circle at 50% 28%, ' + (clip.palette?.secondary || '#3b82f6') + '35, ' + (clip.palette?.bg || '#09090b') + ' 72%)';
+        $('stage-top').style.background = clip.palette?.accent || '#facc15';
+        $('stage-bot').style.background = clip.palette?.accent || '#facc15';
+        $('stage-scene-tag').textContent = clip.sceneId.toUpperCase() + ' · ' + (clip.category || clip.role).toUpperCase();
         $('stage-motion').textContent = (clip.motion || 'zoom-in').toUpperCase() + ' · ' + (clip.transition || 'cut').toUpperCase();
         $('stage-beat').textContent = clip.cardHeadline || clip.beatLabel;
 
@@ -1180,10 +1122,10 @@ export function renderStudioHtml() {
           '</div>' +
           '<div>' +
             titlesHtml +
-            '<div class="pub-item"><div class="pub-item-hd"><span>推荐标签 HASHTAGS</span><button class="btn btn-icon" data-copy-txt="' + escapeHtml(tagsStr) + '">复制全部</button></div><div class="chip-wrap" style="margin-top:4px">' +
+            '<div class="pub-item"><div class="pub-item-hd"><span>推荐标签</span><button class="btn btn-icon" data-copy-txt="' + escapeHtml(tagsStr) + '">复制全部</button></div><div class="chip-wrap" style="margin-top:4px">' +
               (pack.hashtags || []).map((t) => '<span class="chip blue">' + escapeHtml(t) + '</span>').join('') +
             '</div></div>' +
-            '<div class="pub-item"><div class="pub-item-hd"><span>置顶互动评论话术</span><button class="btn btn-icon" data-copy-txt="' + escapeHtml(pack.pinnedComment || '') + '">复制</button></div><div>' + escapeHtml(pack.pinnedComment || '') + '</div></div>' +
+            '<div class="pub-item"><div class="pub-item-hd"><span>置顶互动评论</span><button class="btn btn-icon" data-copy-txt="' + escapeHtml(pack.pinnedComment || '') + '">复制</button></div><div>' + escapeHtml(pack.pinnedComment || '') + '</div></div>' +
           '</div>' +
         '</div>';
 
@@ -1191,7 +1133,7 @@ export function renderStudioHtml() {
         btn.addEventListener('click', async () => {
           try {
             await navigator.clipboard.writeText(btn.getAttribute('data-copy-txt'));
-            showToast('📋 已复制到剪贴板');
+            showToast('已复制到剪贴板');
           } catch {
             showToast('复制失败，请手动复制');
           }
@@ -1203,25 +1145,25 @@ export function renderStudioHtml() {
       const { brief, storyboard, timeline } = state;
       if (!storyboard || !timeline) return;
 
-      $('mode-badge').textContent = storyboard.mode.toUpperCase();
+      $('mode-badge').textContent = storyboard.templateName || storyboard.templateId;
       $('m-score').textContent = storyboard.viralScore.total;
       $('bar-score').style.width = storyboard.viralScore.total + '%';
       $('m-dur').textContent = timeline.totalDurationSec.toFixed(1) + 's';
       $('m-aspect-tag').textContent = timeline.aspect.id;
       $('m-avg').textContent = '平均 ' + storyboard.viralScore.avgShotDurationSec + 's/镜';
       $('m-scenes').textContent = storyboard.scenes.length + ' / ' + timeline.tracks.subtitles.length;
-      $('m-subs').textContent = '关键词动态高亮';
       $('cnt-scenes').textContent = storyboard.scenes.length;
-      $('tl-summary').textContent = timeline.aspect.id + ' · ' + timeline.totalDurationSec.toFixed(2) + 's · ' + timeline.tracks.subtitles.length + ' cues';
+      $('tl-summary').textContent = timeline.aspect.id + ' · ' + timeline.totalDurationSec.toFixed(2) + 's';
+
+      const ms = timeline.matchSummary || {};
+      $('m-assets').textContent = (ms.matchedMedia || 0) + '/' + (ms.totalScenes || 0);
+      $('m-noise').textContent = ms.personShots ? ('含 ' + ms.personShots + ' 个人物镜') : '动态视觉卡片模式';
 
       if (brief) {
-        $('m-ingest-ms').textContent = (brief.stats.ingestMs ?? 0) + 'ms';
-        $('m-noise').textContent = '去噪 ' + (brief.stats.noiseFilteredCount || 0) + ' · 去重 ' + (brief.stats.duplicatesRemoved || 0);
         $('cnt-segs').textContent = brief.segments.length;
-
         const mFrag = document.createDocumentFragment();
         (brief.factAnchors || []).forEach((f) => {
-          const sp = document.createElement('span'); sp.className = 'chip blue'; sp.textContent = '📊 ' + f; mFrag.appendChild(sp);
+          const sp = document.createElement('span'); sp.className = 'chip blue'; sp.textContent = f; mFrag.appendChild(sp);
         });
         (brief.keywords || []).slice(0, 10).forEach((k) => {
           const sp = document.createElement('span'); sp.className = 'chip'; sp.textContent = '# ' + k; mFrag.appendChild(sp);
@@ -1236,7 +1178,7 @@ export function renderStudioHtml() {
           const ts = typeof seg.startSec === 'number' ? ' [' + seg.startSec.toFixed(1) + 's–' + seg.endSec.toFixed(1) + 's]' : '';
           row.innerHTML =
             '<div class="seg-top"><span>' + escapeHtml(seg.id + ' · ' + (seg.claimType || seg.roleHint).toUpperCase() + ts) + '</span>' +
-            '<span class="bars-inline"><span style="color:var(--gold)">Hook ' + seg.hookScore + '</span><span style="color:var(--blue)">Density ' + seg.densityScore + '</span></span></div>' +
+            '<span>Hook ' + seg.hookScore + ' · Density ' + seg.densityScore + '</span></div>' +
             '<div>' + escapeHtml(seg.text) + '</div>';
           sFrag.appendChild(row);
         });
@@ -1244,23 +1186,22 @@ export function renderStudioHtml() {
         $('ingest-list').appendChild(sFrag);
       }
 
-      // 3-Style Hook Alternatives
       const hGrid = $('hooks-grid');
       hGrid.innerHTML = '';
       (storyboard.hookAlternatives || []).forEach((hk) => {
         const card = document.createElement('button');
         card.className = 'hook-card';
-        card.innerHTML = '<div class="hk-style"><span>✦ ' + escapeHtml(hk.style) + '</span><span>点击应用</span></div><div class="hk-text">' + escapeHtml(hk.narration) + '</div>';
+        card.innerHTML = '<div class="hk-style"><span>' + escapeHtml(hk.style) + '</span><span>应用</span></div><div class="hk-text">' + escapeHtml(hk.narration) + '</div>';
         card.addEventListener('click', () => {
           if (!state.storyboard?.scenes?.[0]) return;
           state.storyboard.scenes[0].narration = hk.narration;
           state.storyboard.scenes[0].overlayTitle = hk.overlayTitle;
-          rebuildFromState('已应用「' + hk.style + '」到第 1 镜并重算时间轴');
+          rebuildFromState('已应用「' + hk.style + '」到第 1 镜');
         });
         hGrid.appendChild(card);
       });
 
-      // Timeline
+      // 5-Track Timeline (VIDEO / VOICE / SUBS / SFX / BGM)
       const totalMs = Math.max(1, timeline.totalDurationMs);
       const tlFrag = document.createDocumentFragment();
       const mkLane = (name, items, cls, textFn) => {
@@ -1271,11 +1212,12 @@ export function renderStudioHtml() {
           const rect = lane.getBoundingClientRect();
           renderStageAt(Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * totalMs);
         });
-        items.forEach((it) => {
+        (items || []).forEach((it) => {
           const blk = document.createElement('div');
           blk.className = 'tl-clip ' + cls;
+          const endVal = it.endMs !== undefined ? it.endMs : (it.startMs + (it.durationMs || 800));
           blk.style.left = ((it.startMs / totalMs) * 100).toFixed(2) + '%';
-          blk.style.width = Math.max(1.2, ((it.endMs - it.startMs) / totalMs) * 100).toFixed(2) + '%';
+          blk.style.width = Math.max(1.4, ((endVal - it.startMs) / totalMs) * 100).toFixed(2) + '%';
           blk.title = textFn(it);
           blk.textContent = textFn(it);
           lane.appendChild(blk);
@@ -1284,14 +1226,17 @@ export function renderStudioHtml() {
         row.appendChild(lbl); row.appendChild(lane);
         return row;
       };
-      tlFrag.appendChild(mkLane('VIDEO', timeline.tracks.video, 'v', (x) => x.sceneId + ' · ' + x.motion));
+      tlFrag.appendChild(mkLane('VIDEO', timeline.tracks.video, 'v', (x) => x.sceneId + ' · ' + (x.category || x.motion)));
       tlFrag.appendChild(mkLane('VOICE', timeline.tracks.voice, 'vo', (x) => x.text));
       tlFrag.appendChild(mkLane('SUBS', timeline.tracks.subtitles, 'sub', (x) => x.text));
+      if (timeline.tracks.sfx && timeline.tracks.sfx.length > 0) {
+        tlFrag.appendChild(mkLane('SFX', timeline.tracks.sfx, 'sfx', (x) => x.relativePath || x.trigger || 'SFX'));
+      }
       tlFrag.appendChild(mkLane('BGM', timeline.tracks.bgm, 'bgm', (x) => x.relativePath || 'BGM Ducking'));
       $('timeline-box').innerHTML = '';
       $('timeline-box').appendChild(tlFrag);
 
-      // Storyboard Editor with Reorder / Delete / Motion
+      // Storyboard Editor
       const scFrag = document.createDocumentFragment();
       const motions = ['punch-in', 'zoom-in', 'zoom-out', 'pan-left', 'pan-right'];
       storyboard.scenes.forEach((sc, idx) => {
@@ -1306,7 +1251,7 @@ export function renderStudioHtml() {
             '<div class="sc-actions">' +
               '<button class="btn btn-icon" data-move-up="' + idx + '" title="上移">↑</button>' +
               '<button class="btn btn-icon" data-move-dn="' + idx + '" title="下移">↓</button>' +
-              '<button class="btn btn-icon" data-del="' + idx + '" title="删除" style="color:var(--coral)">×</button>' +
+              '<button class="btn btn-icon" data-del="' + idx + '" title="删除" style="color:var(--rose)">×</button>' +
             '</div>' +
           '</div>' +
           '<div><textarea class="sc-narration" data-idx="' + idx + '"></textarea><div class="chip-wrap"></div></div>' +
@@ -1318,7 +1263,7 @@ export function renderStudioHtml() {
         card.querySelector('textarea').value = sc.narration;
         const cw = card.querySelector('.chip-wrap');
         (sc.highlightWords || []).forEach((w) => {
-          const sp = document.createElement('span'); sp.className = 'chip'; sp.textContent = w; cw.appendChild(sp);
+          const sp = document.createElement('span'); sp.className = 'chip gold'; sp.textContent = w; cw.appendChild(sp);
         });
         card.addEventListener('click', (e) => {
           if (e.target.tagName === 'BUTTON' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
@@ -1330,7 +1275,6 @@ export function renderStudioHtml() {
       $('scenes-list').innerHTML = '';
       $('scenes-list').appendChild(scFrag);
 
-      // Reorder & Delete handlers
       $('scenes-list').querySelectorAll('[data-move-up]').forEach((btn) => {
         btn.addEventListener('click', () => {
           syncEditsFromDom();
@@ -1339,7 +1283,7 @@ export function renderStudioHtml() {
           const arr = state.storyboard.scenes;
           [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
           arr.forEach((s, k) => { s.index = k + 1; s.id = 'scene-' + (k + 1); });
-          rebuildFromState('已调整分镜顺序并刷新时间轴');
+          rebuildFromState('已调整分镜顺序');
         });
       });
       $('scenes-list').querySelectorAll('[data-move-dn]').forEach((btn) => {
@@ -1350,7 +1294,7 @@ export function renderStudioHtml() {
           if (i >= arr.length - 1) return;
           [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
           arr.forEach((s, k) => { s.index = k + 1; s.id = 'scene-' + (k + 1); });
-          rebuildFromState('已调整分镜顺序并刷新时间轴');
+          rebuildFromState('已调整分镜顺序');
         });
       });
       $('scenes-list').querySelectorAll('[data-del]').forEach((btn) => {
@@ -1360,11 +1304,11 @@ export function renderStudioHtml() {
           if (arr.length <= 1) return showToast('至少保留 1 个镜头');
           arr.splice(Number(btn.getAttribute('data-del')), 1);
           arr.forEach((s, k) => { s.index = k + 1; s.id = 'scene-' + (k + 1); });
-          rebuildFromState('已删除镜头并重算时间轴');
+          rebuildFromState('已删除镜头');
         });
       });
 
-      $('btn-export').disabled = false;
+      $('btn-export-top').disabled = false;
       $('btn-rebuild').disabled = false;
       $('btn-add-scene').disabled = false;
       $('btn-play').disabled = false;
@@ -1378,7 +1322,7 @@ export function renderStudioHtml() {
 
     async function runPlan() {
       const content = $('source-text').value.trim();
-      if (!content) return showToast('请先粘贴资料、拖入文件或点击上方赛道示例。');
+      if (!content) return showToast('请先粘贴脚本、拖入文件或点击上方快速模板');
       stopPlayback();
       $('btn-plan').disabled = true;
       try {
@@ -1400,7 +1344,7 @@ export function renderStudioHtml() {
         state.timeline = data.timeline;
         state.previews = data.previews || state.previews;
         renderWorkspace();
-        showToast('⚡ 完成（' + data.computeMs + 'ms）· 爆款分 ' + data.storyboard.viralScore.total + '/100 · ' + data.timeline.totalDurationSec + 's');
+        showToast('生成完成 · 爆款分 ' + data.storyboard.viralScore.total + '/100 · 时长 ' + data.timeline.totalDurationSec + 's');
       } catch (err) {
         showToast('编排失败: ' + err.message);
       } finally {
@@ -1426,23 +1370,23 @@ export function renderStudioHtml() {
       state.timeline = data.timeline;
       state.previews = data.previews || state.previews;
       renderWorkspace();
-      showToast((msg || '↻ 已刷新时间轴与 ASS 字幕') + '（' + data.computeMs + 'ms）');
+      showToast(msg || '已更新多轨时间轴与字幕');
     }
 
     async function exportBundle() {
       if (!state.timeline) return;
-      $('btn-export').disabled = true;
+      $('btn-export-top').disabled = true;
       try {
         const data = await apiFetch('/api/export', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ brief: state.brief, storyboard: state.storyboard, timeline: state.timeline })
         });
-        showToast('📦 工程包导出成功（' + data.computeMs + 'ms）\\n' + data.outputDir);
+        showToast('全套工程导出成功\\n' + data.outputDir);
       } catch (err) {
         showToast('导出失败: ' + err.message);
       } finally {
-        $('btn-export').disabled = false;
+        $('btn-export-top').disabled = false;
       }
     }
 
@@ -1457,10 +1401,19 @@ export function renderStudioHtml() {
       a.download = nameMap[state.activeCodeKey] || 'clipforge-output.txt';
       a.click();
       URL.revokeObjectURL(url);
-      showToast('⬇ 已开始下载 ' + a.download);
+      showToast('已开始下载 ' + a.download);
     }
 
-    // Bind interactive controls
+    // Mode Switcher
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = btn.getAttribute('data-mode');
+        document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+        $('mode-script').classList.toggle('active', m === 'script');
+        $('mode-folder').classList.toggle('active', m === 'folder');
+      });
+    });
+
     $('aspect-grid').querySelectorAll('[data-aspect]').forEach((b) => {
       b.addEventListener('click', () => {
         state.selectedAspect = b.getAttribute('data-aspect');
@@ -1472,20 +1425,19 @@ export function renderStudioHtml() {
       b.addEventListener('click', () => {
         state.selectedTheme = b.getAttribute('data-theme');
         $('theme-grid').querySelectorAll('[data-theme]').forEach((x) => x.classList.toggle('active', x === b));
-        if (state.storyboard) rebuildFromState('已切换字幕皮肤为 ' + state.selectedTheme);
+        if (state.storyboard) rebuildFromState('已切换字幕风格');
       });
     });
     $('speech-rate').addEventListener('input', (e) => {
       $('speed-val').textContent = Number(e.target.value).toFixed(2) + 'x';
     });
 
-    // File import & drag-drop
     function loadLocalFile(file) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         $('source-text').value = String(reader.result || '');
-        showToast('📂 已导入文件: ' + file.name + '（' + file.size + ' bytes）');
+        showToast('已导入文件: ' + file.name);
       };
       reader.readAsText(file, 'utf-8');
     }
@@ -1504,10 +1456,10 @@ export function renderStudioHtml() {
     $('btn-refresh-nles').addEventListener('click', async () => {
       state.nles = await apiFetch('/api/engines');
       renderNlePanel();
-      showToast('↻ 已刷新本机剪辑软件探测列表');
+      showToast('已刷新本机剪辑软件列表');
     });
     $('btn-run-custom').addEventListener('click', () => invokeNleFromUi('custom', true));
-    $('btn-export').addEventListener('click', exportBundle);
+    $('btn-export-top').addEventListener('click', exportBundle);
     $('btn-rebuild').addEventListener('click', () => { syncEditsFromDom(); rebuildFromState(); });
     $('btn-add-scene').addEventListener('click', () => {
       if (!state.storyboard) return;
@@ -1555,7 +1507,7 @@ export function renderStudioHtml() {
     $('btn-copy-code').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(state.previews[state.activeCodeKey] || '');
-        showToast('📋 已复制 ' + state.activeCodeKey);
+        showToast('已复制 ' + state.activeCodeKey);
       } catch {
         showToast('复制失败，请手动复制');
       }

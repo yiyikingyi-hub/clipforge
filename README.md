@@ -1,46 +1,55 @@
 <p align="center">
-  <img src="./docs/assets/hero-banner.svg" alt="ClipForge — AI Precision Ingest & Viral Short-Video Editing Engine" width="100%" />
+  <img src="./docs/assets/hero-banner.svg" alt="ClipForge — Open-Source AI Subject Auto-Recognition & Multi-NLE Video Editing Engine" width="100%" />
 </p>
 
-# ClipForge
+<h1 align="center">ClipForge</h1>
 
 <p align="center">
-  <strong>AI Precision Ingest & Viral Short-Video Editing Engine</strong><br/>
-  Turn raw articles, scripts, SRT transcripts & local footage into retention-engineered short videos — with dynamic ASS subtitles, FFmpeg render pipelines, CapCut/Jianying editable drafts, and a built-in dark-mode Web Studio.
+  <strong>Zero-dependency AI short-video engine that turns scripts, SRTs, and raw footage folders into editable multi-track timelines.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/yiyikingyi-hub/clipforge/actions/workflows/ci.yml">
+    <img alt="CI" src="https://github.com/yiyikingyi-hub/clipforge/actions/workflows/ci.yml/badge.svg" />
+  </a>
+  <a href="https://github.com/yiyikingyi-hub/clipforge/releases/latest">
+    <img alt="Release" src="https://img.shields.io/github/v/release/yiyikingyi-hub/clipforge?style=flat&color=2563eb" />
+  </a>
+  <a href="https://github.com/yiyikingyi-hub/clipforge/stargazers">
+    <img alt="Stars" src="https://img.shields.io/github/stars/yiyikingyi-hub/clipforge?style=flat&color=eab308" />
+  </a>
+  <img alt="Node >= 20" src="https://img.shields.io/badge/node-%3E%3D20-22c55e?style=flat" />
+  <img alt="Zero Dependencies" src="https://img.shields.io/badge/dependencies-0-18181b?style=flat" />
+  <a href="./LICENSE">
+    <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-71717a?style=flat" />
+  </a>
 </p>
 
 <p align="center">
   <a href="./README.zh-CN.md">简体中文</a> ·
-  <a href="#-quick-start">Quick Start</a> ·
-  <a href="#-web-studio">Web Studio</a> ·
-  <a href="#-cli-reference">CLI Reference</a> ·
-  <a href="#-programmatic-api">API</a>
-</p>
-
-<p align="center">
-  <img alt="Node.js >= 20" src="https://img.shields.io/badge/node-%3E%3D20.0.0-22c55e?style=flat-square&logo=node.js&logoColor=white" />
-  <img alt="Zero Dependencies" src="https://img.shields.io/badge/dependencies-0-38bdf8?style=flat-square" />
-  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-f5b942?style=flat-square" />
-  <img alt="CapCut & FFmpeg Ready" src="https://img.shields.io/badge/export-FFmpeg%20%7C%20CapCut%20%7C%20ASS-a78bfa?style=flat-square" />
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#multi-nle-bridge">Multi-NLE Bridge</a> ·
+  <a href="#web-studio">Web Studio</a> ·
+  <a href="#cli-reference">CLI</a> ·
+  <a href="#programmatic-api">API</a>
 </p>
 
 ---
 
 ## Why ClipForge?
 
-Most automated video tools suffer from three fatal flaws: **heavy multi-GB Python/CUDA environments**, **flat slideshow output**, and **black-box rendering you cannot fine-tune**.
+Most automated video tools force you into **multi-GB Python/CUDA stacks**, output **flat slideshows**, and lock you into **uneditable black-box MP4s**.
 
-**ClipForge** takes a different approach:
+**ClipForge** is built on pure Node.js (`0` runtime dependencies): drop a folder of raw footage and notes, and get a retention-structured **5-track timeline** ready for **FFmpeg**, **CapCut / Jianying**, **DaVinci Resolve**, **Final Cut Pro**, or **Adobe Premiere Pro**.
 
-| Capability | What ClipForge Does |
-| :--- | :--- |
-| **Precision Content & Media Ingest** | Ingests Markdown, TXT, URLs, and timestamped SRT transcripts; scores viral hook potential & numeric anchors; probes local video/image/audio via `ffprobe` (with zero-dependency PNG/JPEG/GIF header fallback) and supports silence-based jump-cut slicing. |
-| **Viral Narrative Director** | **6 categorized retention templates** (`hook-pain-solution`, `listicle-fast`, `story-twist`, `product-launch`, `podcast-clip`, `versus-breakdown`), **3-style Viral Hook Switcher**, **Multi-Platform Publish Pack** (cover headlines, hashtags & pinned comment CTA), and Viral Readiness Score (0–100). Works with **any OpenAI-compatible LLM** **and works offline with zero API keys**. |
-| **Millisecond Multi-Track Timeline** | Aligns video clips, voiceover/TTS, BGM ducking, top hook banners, and short-form dynamic subtitles into a clean, inspectable Timeline IR. |
-| **Viral Dynamic ASS Subtitles** | Automatically respects platform safe areas (`9:16` TikTok/Douyin/Reels/Shorts, `16:9` YouTube/Bilibili, `1:1`), highlighting key numbers & power words in vivid color/scale. |
-| **Subject & A/B-Roll Auto-Editor** | Auto-discovers mixed folders (`clipforge auto <folder>`), classifies person talking-head, portrait close-ups, action B-roll, screen demos, BGM & SFX, and alternates A-Roll/B-Roll shots with transition SFX. |
-| **Multi-NLE Export & External Launch** | Compiles full `FFmpeg` MP4 filtergraphs AND exports **CapCut/Jianying drafts**, **DaVinci Resolve / FCP (`FCPXML 1.10`)**, and **Adobe Premiere Pro (`XMEML v5`)** — with local software auto-detection (`clipforge engines`), safe Jianying draft sync, external app launch, and custom CLI hooks. |
-| **Aurora Dark-Mode Web Studio** | Run `clipforge studio` for a GitHub-inspired frosted-glass NLE workspace with live 60fps device previewer, drag-and-drop file ingest, 4 creator presets, scene reorder/add/delete, live ASS/SRT/FFmpeg/CapCut code viewer + single-file download, and pre-compressed Gzip responses (`< 1ms` UI TTFB). |
+| Feature | Typical AI Video Scripts | ClipForge v0.3 |
+| :--- | :--- | :--- |
+| **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+) |
+| **Subject & Footage Awareness** | Random clip concatenation | **Auto-classifies person close-ups, talking-head, B-roll, screen demos, BGM & SFX** |
+| **Editing Rhythm** | Flat slideshow pacing | **A-Roll ↔ B-Roll alternation, 6 viral templates, SFX transitions & silence jump-cuts** |
+| **Editability** | Black-box MP4 only | **Editable drafts: CapCut/Jianying + FCPXML 1.10 + Premiere XMEML v5 + FFmpeg** |
+| **External NLE Dispatch** | Manual copy/import | **Auto-detects installed NLEs, safely syncs drafts, launches apps or custom CLI hooks** |
+| **Offline & BYOK** | Hard-locked to paid cloud API | **Works 100% offline (~5ms) or BYOK OpenAI / DeepSeek / Qwen / Ollama** |
 
 ---
 
@@ -48,25 +57,26 @@ Most automated video tools suffer from three fatal flaws: **heavy multi-GB Pytho
 
 ```mermaid
 flowchart LR
-  A["Raw Material\n(MD / TXT / SRT / URL)"] --> B["Precision Ingestor\n(Hook Score + Fact Anchors)"]
-  M["Local Footage & BGM\n(Video / Image / Audio)"] --> I["Media Indexer\n(ffprobe + Silence Cut + Tags)"]
-  B --> D["Viral Director\n(OpenAI-Compatible LLM / Offline Engine)"]
-  D --> T["Smart Matcher & Multi-Track Timeline IR"]
-  I --> T
-  T --> S["Dynamic Subtitle Engine\n(SRT + Styled ASS)"]
-  T --> F["FFmpeg Compiler\n(render.ps1 / render.sh / MP4)"]
-  T --> C["CapCut / Jianying\nDraft Exporter"]
-  T --> W["Local Web Studio\n(Interactive Editor)"]
+  IN["Mixed Folder / MD / SRT / URL"] --> SUB["Content & Subject Analyzer\n(Person · Shot Size · Angle · SFX)"]
+  SUB --> DIR["Viral Script Director\n(6 Templates · Offline or BYOK LLM)"]
+  DIR --> TL["A/B-Roll Matcher & 5-Track Timeline IR\n(Video · Voice · Subs · SFX · BGM)"]
+  TL --> ASS["Dynamic ASS & SRT Engine"]
+  TL --> BR["Multi-NLE Bridge"]
+  BR --> FF["FFmpeg MP4 / Scripts"]
+  BR --> CC["CapCut / Jianying Draft Sync"]
+  BR --> DR["DaVinci Resolve / FCP (FCPXML 1.10)"]
+  BR --> PR["Premiere Pro / Shotcut (XMEML v5)"]
+  TL --> ST["Local Web Studio"]
 ```
 
 ---
 
 ## Quick Start
 
-### Requirements
-- **Node.js `>= 20.0.0`** (zero third-party runtime dependencies)
-- **Optional:** `ffmpeg` & `ffprobe` in `PATH` (for direct MP4 rendering & deep media probing)
-- **Optional:** Any OpenAI-compatible API key (OpenAI / DeepSeek / Qwen / Ollama)
+### Prerequisites
+- **Node.js `>= 20.0.0`**
+- **Optional:** `ffmpeg` & `ffprobe` in `PATH` (for direct MP4 rendering and deep scene/silence probing)
+- **Optional:** Any OpenAI-compatible API key (works out of the box offline)
 
 ### 1. Clone & Verify
 
@@ -76,7 +86,19 @@ cd clipforge
 npm test
 ```
 
-### 2. Run the Full Pipeline in 5 Seconds (Works Offline!)
+### 2. One-Command Mixed Folder Auto-Edit (Recommended)
+
+Drop your script (`.md` / `.txt` / `.srt`), person shots, screen recordings, B-roll, BGM, and transition SFX into a single folder:
+
+```bash
+# Auto-discover everything, build A/B-Roll timeline, sync to Jianying draft box & open
+node ./bin/clipforge.mjs auto ./my-shoot-folder --out ./dist --engine jianying --launch
+
+# Or render a vertical 9:16 MP4 directly via FFmpeg
+node ./bin/clipforge.mjs auto ./my-shoot-folder --out ./dist --aspect 9:16 --engine ffmpeg --render
+```
+
+### 3. Build from a Single Script or Article (Zero Footage Required)
 
 ```bash
 node ./bin/clipforge.mjs build ./examples/sample-brief.md \
@@ -86,62 +108,54 @@ node ./bin/clipforge.mjs build ./examples/sample-brief.md \
   --theme cyber-gold
 ```
 
-This generates a complete production bundle inside `./dist-demo`:
-- `brief.json` — Precision ingested segments, hook scores & extracted keywords
-- `storyboard.json` — Beat-by-beat viral script, highlight words & multi-platform title hooks
-- `timeline.json` — Millisecond multi-track Timeline IR (`video` / `voice` / `bgm` / `subtitles` / `overlays`)
-- `subtitles.ass` & `subtitles.srt` — Safe-area dynamic keyword-highlighted subtitles
-- `render.ps1` & `render.sh` — Ready-to-run FFmpeg render scripts (or add `--render` to render `output.mp4` immediately)
-- `capcut-draft/` — Editable CapCut / Jianying (`剪映`) draft (`draft_content.json` + `draft_meta_info.json`)
+Every build produces a complete, inspectable production bundle:
 
-### 3. Pair with Your Own Footage & Render MP4 Directly
+| Artifact | Purpose |
+| :--- | :--- |
+| `storyboard.json` / `timeline.json` | Full viral storyboard & millisecond-precision 5-track Timeline IR |
+| `subtitles.ass` / `subtitles.srt` | Platform safe-area dynamic subtitles with keyword highlight styling |
+| `render.ps1` / `render.sh` | Cross-platform FFmpeg render scripts (`-14 LUFS` audio + Ken Burns + ASS burn-in) |
+| `capcut-draft/` | Editable CapCut / Jianying draft (`draft_content.json` + `draft_meta_info.json`) |
+| `timeline.fcpxml` | Standards-compliant **FCPXML 1.10** for DaVinci Resolve & Final Cut Pro |
+| `premiere-project.xml` | Standards-compliant **XMEML v5** for Adobe Premiere Pro, Shotcut & Kdenlive |
+
+---
+
+## Multi-NLE Bridge
+
+Detect locally installed editing software and dispatch timelines directly:
 
 ```bash
-node ./bin/clipforge.mjs build ./my-article.md \
-  --assets ./my-footage \
-  --out ./dist-video \
-  --aspect 9:16 \
-  --silence-cut \
-  --render
+# Scan local FFmpeg, Jianying Pro, CapCut, DaVinci Resolve, Premiere Pro, Shotcut & Blender
+node ./bin/clipforge.mjs engines
+
+# Export FCPXML 1.10 and launch DaVinci Resolve
+node ./bin/clipforge.mjs auto ./my-shoot-folder --engine resolve --launch
+
+# Invoke any custom external CLI editor/renderer safely via placeholders
+node ./bin/clipforge.mjs auto ./my-shoot-folder \
+  --engine custom \
+  --custom-bin /path/to/editor \
+  --custom-args "--import,{fcpxml},--out,{outputDir}"
 ```
+
+> **Safety first:** Syncing to Jianying/CapCut always creates a brand-new unique folder (`ClipForge_<slug>_<timestamp>`) and never overwrites existing user drafts. External commands use strict `execFile`/`spawn` argument arrays with zero shell concatenation.
 
 ---
 
 ## Web Studio
 
-Launch the built-in dark-mode visual editing studio with a single command:
+Launch the built-in local Web Studio:
 
 ```bash
 npm run studio
-# or
-node ./bin/clipforge.mjs studio --port 4173
+# Open http://127.0.0.1:4173
 ```
 
-Open `http://127.0.0.1:4173` in your browser to:
-1. Paste any article, product brief, or SRT transcript (or click **Load Sample**).
-2. Choose a viral template, aspect ratio (`9:16`, `16:9`, `1:1`), and dynamic ASS subtitle theme.
-3. Review the **Viral Readiness Score (0–100)** and platform-tailored title hooks.
-4. Inspect the **4-track timeline** (`VIDEO` / `VOICE` / `SUBS` / `BGM`) and edit any scene narration or duration live.
-5. Export the full production bundle (including CapCut/Jianying draft + FFmpeg scripts) in one click.
-
----
-
-## AI Mode (BYOK — Any OpenAI-Compatible Provider)
-
-ClipForge works out of the box offline, and unlocks LLM script rewriting + TTS voiceover when configured via environment variables (never hardcoded):
-
-```bash
-# OpenAI
-export CLIPFORGE_API_KEY="your-api-key"
-export CLIPFORGE_MODEL="gpt-4o-mini"
-
-# Or DeepSeek / Qwen / OpenRouter / Local Ollama
-export CLIPFORGE_BASE_URL="https://api.deepseek.com/v1"
-export CLIPFORGE_MODEL="deepseek-chat"
-
-# Run with LLM storyboard + TTS voiceover + direct FFmpeg MP4 render
-node ./bin/clipforge.mjs build ./brief.md --assets ./footage --tts --render
-```
+- **Two Clean Modes**: Switch between **Script / SRT Input** (with 4 starter presets & drag-and-drop import) and **Single-Folder Auto-Edit** (auto-recognizing subjects, shots & SFX).
+- **Interactive Multi-Track Editing**: Reorder, add, edit, or delete scenes; switch between 3 generated viral opening hooks; inspect recognized person/B-roll assets.
+- **Live Device Previewer**: Real-time `9:16`, `16:9`, and `1:1` stage preview with safe-area guides, motion simulation, and variable playback speed.
+- **External NLE Dispatch**: One-click FFmpeg MP4 render, Jianying/CapCut draft sync, FCPXML/Premiere XML export, or custom CLI hook execution.
 
 ---
 
@@ -149,55 +163,76 @@ node ./bin/clipforge.mjs build ./brief.md --assets ./footage --tts --render
 
 | Command | Description |
 | :--- | :--- |
-| `clipforge build <source>` | Full pipeline: ingest → viral director → timeline → ASS/SRT → FFmpeg scripts & CapCut draft |
-| `clipforge ingest <source>` | Analyze Markdown/TXT/SRT/URL and optional `--assets <dir>` without building |
+| `clipforge auto <folder>` | Auto-discover scripts + person/B-roll/BGM/SFX assets, build A/B-Roll timeline & invoke NLE |
+| `clipforge build <source>` | Ingest Markdown/TXT/SRT/URL, direct storyboard & export all NLE formats |
+| `clipforge engines` | Detect locally installed editing engines & NLE paths |
+| `clipforge ingest <source>` | Run precision content & subject analysis without building |
 | `clipforge studio` | Launch local Web Studio (`--port 4173`, `--host 127.0.0.1`) |
-| `clipforge templates` | List viral narrative templates, aspect presets, and ASS subtitle themes |
-| `clipforge doctor` | Inspect Node.js, FFmpeg/FFprobe availability, and AI provider config |
+| `clipforge templates` | List all 6 viral templates, aspect presets & ASS subtitle themes |
+| `clipforge doctor` | Verify Node.js, FFmpeg/FFprobe, installed NLEs & AI configuration |
+
+<details>
+<summary><strong>AI Provider Configuration (BYOK — OpenAI / DeepSeek / Qwen / Ollama)</strong></summary>
+
+ClipForge runs offline by default. Set environment variables to enable LLM storyboard rewriting and TTS voiceover (never hardcode keys):
+
+```bash
+# OpenAI
+export CLIPFORGE_API_KEY="your-api-key"
+export CLIPFORGE_MODEL="gpt-4o-mini"
+
+# DeepSeek / Qwen / OpenRouter / Local Ollama
+export CLIPFORGE_BASE_URL="https://api.deepseek.com/v1"
+export CLIPFORGE_MODEL="deepseek-chat"
+
+# Run with LLM director + TTS voiceover + FFmpeg MP4 render
+node ./bin/clipforge.mjs auto ./my-shoot-folder --tts --engine ffmpeg --render
+```
+
+</details>
 
 ---
 
 ## Programmatic API
 
-ClipForge ships with full ESM exports and TypeScript declarations (`types/index.d.ts`):
+Full ESM exports with bundled TypeScript declarations ([types/index.d.ts](./types/index.d.ts)):
 
 ```js
 import {
-  ingestContent,
-  indexMediaDirectory,
+  discoverWorkspace,
   directStoryboard,
   buildTimeline,
-  generateAss,
-  compileFfmpegPlan,
-  writeCapCutDraft
+  writeProjectBundle,
+  invokeExternalNle
 } from 'clipforge';
 
-const brief = ingestContent('# Why 90% of edits feel slow\nAutomate subtitles and cuts in 30s!');
-const media = await indexMediaDirectory('./assets', { detectSilence: true });
-const storyboard = await directStoryboard(brief, { template: 'hook-pain-solution' });
-const timeline = buildTimeline(storyboard, media, { aspect: '9:16', subtitleTheme: 'cyber-gold' });
+const ws = await discoverWorkspace('./my-shoot-folder', { detectSilence: true });
+const storyboard = await directStoryboard(ws.brief, { template: 'hook-pain-solution' });
+const timeline = buildTimeline(storyboard, ws.mediaIndex, { aspect: '9:16', subtitleTheme: 'cyber-gold' });
+const bundle = await writeProjectBundle({ brief: ws.brief, storyboard, timeline, outDir: './dist' });
 
-const ass = generateAss(timeline);
-const ffmpegPlan = compileFfmpegPlan(timeline, { outputPath: './out/video.mp4', assPath: './out/subtitles.ass' });
-await writeCapCutDraft(timeline, './out/capcut-draft');
+await invokeExternalNle({ engine: 'jianying', bundle, projectTitle: storyboard.title });
 ```
 
 ---
 
 ## Roadmap
 
-- [ ] Beat-synced BGM cut points via audio onset detection
-- [ ] Stock B-roll connector plugins (Pexels / Pixabay / local semantic vector search)
-- [ ] DaVinci Resolve (FCPXML / OTIO) and Premiere Pro timeline exporters
-- [ ] Local Whisper / Faster-Whisper auto-transcription adapter
-- [ ] Community template marketplace & batch folder watch mode
+- [x] Precision content ingest (Markdown, HTML, SRT coalescing, hook scoring & deduplication)
+- [x] Subject & person auto-recognition + A/B-Roll SFX timeline sequencing
+- [x] Multi-NLE exporters: FFmpeg, CapCut/Jianying, DaVinci Resolve (`FCPXML 1.10`) & Premiere Pro (`XMEML v5`)
+- [x] Local NLE auto-detection, safe draft sync & custom external CLI bridge
+- [ ] Audio beat-onset detection for beat-synced BGM cuts
+- [ ] Local Whisper / Faster-Whisper automatic speech-to-SRT adapter
+- [ ] Optional stock B-roll & semantic vector search plugin hooks
+- [ ] Batch watch mode for multi-video content pipelines
 
 ---
 
 ## Contributing & Security
 
-- Contributions are welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines on adding new viral templates, subtitle themes, or NLE exporters.
-- Found a security issue? Please review [SECURITY.md](./SECURITY.md).
+- Contributions are welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md) for adding templates, subtitle themes, or NLE adapters.
+- Security reports: please follow [SECURITY.md](./SECURITY.md).
 
 ## License
 
