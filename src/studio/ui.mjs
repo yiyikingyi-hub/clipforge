@@ -13,7 +13,7 @@ export function renderStudioHtml() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClipForge Studio v0.2 · AI 爆款视频高精度采集与自动剪辑引擎</title>
+  <title>ClipForge Studio v0.3 · AI 人物全方位识别与多软件自动剪辑引擎</title>
   <style>
     :root {
       --bg: #070a10;
@@ -504,6 +504,26 @@ export function renderStudioHtml() {
     .scrubber { flex: 1; accent-color: var(--blue); cursor: pointer; }
     .tc { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 76px; text-align: right; }
 
+    /* Subject Asset Cards & NLE Software Grid (v0.3) */
+    .nle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 9px; }
+    .nle-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
+      padding: 11px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .nle-card.ready { border-color: rgba(63, 185, 80, 0.45); }
+    .nle-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+    .nle-meta { font-size: 10.5px; color: var(--muted); font-family: var(--mono); word-break: break-all; }
+    .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; }
+    .asset-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 10px; font-size: 11.5px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .asset-card.person { border-color: rgba(245, 197, 66, 0.42); }
+    .auto-box {
+      background: linear-gradient(145deg, rgba(31,111,235,0.12), rgba(163,113,247,0.08));
+      border: 1px solid rgba(88, 166, 255, 0.32); border-radius: 9px; padding: 10px; margin-bottom: 12px;
+    }
+
     /* Floating Toast */
     .toast-float {
       position: fixed; right: 22px; bottom: 22px; z-index: 80;
@@ -533,8 +553,8 @@ export function renderStudioHtml() {
         <span class="owner">yiyikingyi-hub</span>
         <span class="sep">/</span>
         <span class="repo">clipforge</span>
-        <span class="badge">v0.2.0</span>
-        <span class="badge">Zero-Deps · MIT</span>
+        <span class="badge">v0.3.0</span>
+        <span class="badge">Zero-Deps · Multi-NLE</span>
       </div>
     </div>
     <div class="topbar-right">
@@ -553,6 +573,17 @@ export function renderStudioHtml() {
         <input id="file-upload" type="file" accept=".md,.txt,.srt,.html" style="display:none" />
       </div>
       <div class="panel-bd">
+        <div class="auto-box">
+          <div class="section-lbl" style="margin:0 0 6px">
+            <span style="color:var(--blue)">🤖 单目录全自动识别并开剪</span>
+            <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">人物+脚本+空镜+音效</span>
+          </div>
+          <div style="display:flex;gap:6px">
+            <input id="auto-folder-path" placeholder="输入混合素材与脚本目录路径（如 E:\\shoot-01）" style="font-size:12px;padding:6px 9px" />
+            <button class="btn btn-sm btn-glow" id="btn-auto-folder" style="white-space:nowrap">⚡ 自动开剪</button>
+          </div>
+        </div>
+
         <div class="section-lbl">
           <span>一键体验赛道示例</span>
           <span style="font-family:var(--mono);font-size:10px;color:var(--subtle)">支持拖拽 MD / TXT / SRT</span>
@@ -661,9 +692,11 @@ export function renderStudioHtml() {
       <div class="panel">
         <div class="tab-bar">
           <button class="tab-btn active" data-tab="storyboard">🎬 分镜导演台 <span class="tab-cnt" id="cnt-scenes">0</span></button>
-          <button class="tab-btn" data-tab="ingest">🔬 采集质量诊断 <span class="tab-cnt" id="cnt-segs">0</span></button>
-          <button class="tab-btn" data-tab="publish">🚀 多平台发布包</button>
-          <button class="tab-btn" data-tab="code">💻 源码与单文件下载</button>
+          <button class="tab-btn" data-tab="subjects">🎭 人物与素材库 <span class="tab-cnt" id="cnt-assets">0</span></button>
+          <button class="tab-btn" data-tab="ingest">🔬 采集诊断 <span class="tab-cnt" id="cnt-segs">0</span></button>
+          <button class="tab-btn" data-tab="publish">🚀 发布包</button>
+          <button class="tab-btn" data-tab="nle">🎛️ 调用软件剪辑 <span class="tab-cnt" id="cnt-nles">0</span></button>
+          <button class="tab-btn" data-tab="code">💻 源码下载</button>
           <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
             <button class="btn btn-sm" id="btn-add-scene" disabled>+ 加一镜</button>
             <button class="btn btn-sm btn-glow" id="btn-rebuild" disabled>↻ 应用修改</button>
@@ -672,7 +705,14 @@ export function renderStudioHtml() {
         <div class="panel-bd">
           <div id="pane-storyboard" class="tab-pane active">
             <div id="scenes-list" class="scenes-list">
-              <div style="color:var(--muted);font-size:12px">点击左侧“采集 & 智能剪辑”生成交互式分镜表。</div>
+              <div style="color:var(--muted);font-size:12px">点击左侧“采集 & 智能剪辑”或“单目录自动开剪”生成交互式分镜表。</div>
+            </div>
+          </div>
+
+          <div id="pane-subjects" class="tab-pane">
+            <div id="subject-summary" class="chip-wrap" style="margin-top:0;margin-bottom:10px"></div>
+            <div id="subject-grid" class="asset-grid">
+              <div style="color:var(--muted);font-size:12px">指定本地素材目录或使用“单目录自动开剪”后，在此查看自动识别的人物特写、口播主镜、空镜、产品录屏、BGM 与转场音效。</div>
             </div>
           </div>
 
@@ -687,21 +727,37 @@ export function renderStudioHtml() {
             <div id="publish-box" style="color:var(--muted);font-size:12px">生成时间轴后自动产出封面大字、各平台标题、推荐标签与置顶互动评论。</div>
           </div>
 
+          <div id="pane-nle" class="tab-pane">
+            <div class="section-lbl" style="margin-top:0">
+              <span>已探测本机剪辑软件与导出引擎（一键调用或同步草稿）</span>
+              <button class="btn btn-sm" id="btn-refresh-nles">↻ 重新探测</button>
+            </div>
+            <div id="nle-grid" class="nle-grid"></div>
+            <div class="section-lbl"><span>自定义外部剪辑软件 / CLI 钩子</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:7px">
+              <input id="custom-bin" placeholder="外部软件可执行文件路径（如 shotcut / melt / 自定义脚本）" />
+              <input id="custom-args" placeholder="参数模板（支持 {timeline},{fcpxml},{capcutDir}）" value="{timeline}" />
+              <button class="btn btn-sm btn-glow" id="btn-run-custom">▶ 执行调用</button>
+            </div>
+          </div>
+
           <div id="pane-code" class="tab-pane">
             <div class="code-bar">
               <div class="pill-group">
                 <button class="pill-btn active" data-code="ass">subtitles.ass</button>
                 <button class="pill-btn" data-code="srt">subtitles.srt</button>
+                <button class="pill-btn" data-code="fcpxml">timeline.fcpxml</button>
+                <button class="pill-btn" data-code="premiereXml">premiere.xml</button>
+                <button class="pill-btn" data-code="capcutJson">capcut.json</button>
                 <button class="pill-btn" data-code="ffmpegPs1">render.ps1</button>
                 <button class="pill-btn" data-code="ffmpegSh">render.sh</button>
-                <button class="pill-btn" data-code="capcutJson">capcut draft.json</button>
               </div>
               <div style="display:flex;gap:6px">
                 <button class="btn btn-sm" id="btn-copy-code">📋 复制</button>
                 <button class="btn btn-sm btn-glow" id="btn-dl-code">⬇ 下载此文件</button>
               </div>
             </div>
-            <pre id="code-view" class="code-view">// 生成时间轴后在此预览并下载 ASS / SRT / FFmpeg / 剪映草稿源码</pre>
+            <pre id="code-view" class="code-view">// 生成时间轴后在此预览并下载 ASS / SRT / FCPXML / Premiere XML / 剪映草稿 / FFmpeg 源码</pre>
           </div>
         </div>
       </div>
@@ -761,9 +817,11 @@ export function renderStudioHtml() {
       selectedAspect: '9:16',
       selectedTheme: 'cyber-gold',
       brief: null,
+      mediaIndex: null,
+      nles: null,
       storyboard: null,
       timeline: null,
-      previews: { ass: '', srt: '', ffmpegPs1: '', ffmpegSh: '', capcutJson: '' },
+      previews: { ass: '', srt: '', fcpxml: '', premiereXml: '', ffmpegPs1: '', ffmpegSh: '', capcutJson: '' },
       activeCodeKey: 'ass',
       playing: false,
       playRate: 1.0,
@@ -843,10 +901,116 @@ export function renderStudioHtml() {
       });
     }
 
+    function renderNlePanel() {
+      const grid = $('nle-grid');
+      if (!state.nles?.engines) return;
+      const list = Object.values(state.nles.engines);
+      $('cnt-nles').textContent = list.filter((e) => e.available).length;
+      grid.innerHTML = '';
+      list.forEach((eng) => {
+        const card = document.createElement('div');
+        card.className = 'nle-card' + (eng.available ? ' ready' : '');
+        const badge = eng.available ? '<span class="badge ok">已就绪</span>' : '<span class="badge warn">仅导出</span>';
+        const btnLabel = eng.id === 'ffmpeg' ? '🎬 直接渲染 MP4' : (eng.available ? '🚀 导出并拉起软件' : '📦 导出对应工程');
+        card.innerHTML =
+          '<div class="nle-hd"><span>' + escapeHtml(eng.nameZh) + '</span>' + badge + '</div>' +
+          '<div class="nle-meta">' + escapeHtml(eng.exportFormat) + '</div>' +
+          '<div class="nle-meta" style="color:var(--subtle)">' + escapeHtml(eng.executable || eng.draftRoot || '未在默认路径检测到本机安装') + '</div>' +
+          '<button class="btn btn-sm ' + (eng.available ? 'btn-primary' : 'btn-glow') + '" data-invoke-nle="' + escapeHtml(eng.id) + '">' + btnLabel + '</button>';
+        grid.appendChild(card);
+      });
+      grid.querySelectorAll('[data-invoke-nle]').forEach((btn) => {
+        btn.addEventListener('click', () => invokeNleFromUi(btn.getAttribute('data-invoke-nle'), true));
+      });
+    }
+
+    function renderSubjectsPanel() {
+      const mi = state.mediaIndex;
+      const sumEl = $('subject-summary');
+      const grid = $('subject-grid');
+      if (!mi || !mi.assets || mi.assets.length === 0) {
+        $('cnt-assets').textContent = '0';
+        return;
+      }
+      const s = mi.subjectSummary || {};
+      $('cnt-assets').textContent = mi.assets.length;
+      sumEl.innerHTML =
+        '<span class="chip">🎭 人物素材 ' + (s.personAssets || 0) + '</span>' +
+        '<span class="chip blue">🎥 A-Roll 主镜 ' + (s.aRollCount || 0) + '</span>' +
+        '<span class="chip green">🖼 B-Roll 空镜/录屏 ' + (s.bRollCount || 0) + '</span>' +
+        '<span class="chip">🎵 BGM ' + (s.bgmCount || 0) + ' · SFX ' + (s.sfxCount || 0) + '</span>';
+      grid.innerHTML = '';
+      mi.assets.forEach((a) => {
+        const sp = a.subjectProfile || {};
+        const card = document.createElement('div');
+        card.className = 'asset-card' + (sp.hasPerson ? ' person' : '');
+        card.innerHTML =
+          '<div style="display:flex;justify-content:space-between;gap:4px"><strong>' + escapeHtml(a.filename) + '</strong><span class="badge">' + escapeHtml(a.category || a.kind) + '</span></div>' +
+          '<div style="font-family:var(--mono);font-size:10px;color:var(--muted)">' + escapeHtml((sp.hasPerson ? '人物 · ' : '') + (sp.shotSize || '') + ' · ' + (sp.cameraAngle || '') + ' · ' + (a.duration || 0) + 's') + '</div>' +
+          '<div class="chip-wrap" style="margin-top:2px">' + (sp.recommendedRoles || []).map((r) => '<span class="chip blue">' + escapeHtml(r) + '</span>').join('') + '</div>';
+        grid.appendChild(card);
+      });
+    }
+
+    async function invokeNleFromUi(engine, launch) {
+      if (!state.timeline || !state.storyboard) return showToast('请先生成时间轴再调用剪辑软件');
+      showToast('🎛️ 正在导出工程并调度 ' + engine + ' ...');
+      try {
+        const payload = { brief: state.brief, storyboard: state.storyboard, timeline: state.timeline, engine, launch };
+        if (engine === 'custom') {
+          payload.customExecutable = $('custom-bin').value.trim();
+          payload.customArgs = $('custom-args').value.split(',').map((s) => s.trim()).filter(Boolean);
+        }
+        const data = await apiFetch('/api/invoke-nle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        showToast('✅ ' + (data.nle?.message || '已完成') + '\\n输出目录: ' + data.outputDir);
+      } catch (err) {
+        showToast('调用失败: ' + err.message);
+      }
+    }
+
+    async function runAutoFolder() {
+      const workspaceDir = $('auto-folder-path').value.trim();
+      if (!workspaceDir) return showToast('请先输入一个包含脚本/素材的本地目录路径');
+      stopPlayback();
+      $('btn-auto-folder').disabled = true;
+      try {
+        const data = await apiFetch('/api/auto-folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            workspaceDir,
+            template: state.selectedTemplate,
+            aspect: state.selectedAspect,
+            subtitleTheme: state.selectedTheme,
+            speechRate: Number($('speech-rate').value)
+          })
+        });
+        state.brief = data.brief;
+        state.mediaIndex = data.mediaIndex;
+        state.storyboard = data.storyboard;
+        state.timeline = data.timeline;
+        state.previews = data.previews || state.previews;
+        $('assets-dir').value = data.workspaceDir;
+        $('source-text').value = '# ' + data.brief.title + '\\n\\n' + data.brief.segments.map((s) => s.text).join('\\n');
+        renderWorkspace();
+        showToast('🤖 自动识别完成（' + data.computeMs + 'ms）· 发现 ' + (data.mediaIndex?.summary?.total || 0) + ' 个素材，已完成 A/B-Roll 编排！');
+      } catch (err) {
+        showToast('自动识别失败: ' + err.message);
+      } finally {
+        $('btn-auto-folder').disabled = false;
+      }
+    }
+
     async function initStudio() {
       try {
-        const [status, catalog] = await Promise.all([apiFetch('/api/status'), apiFetch('/api/catalog')]);
+        const [status, catalog, nles] = await Promise.all([apiFetch('/api/status'), apiFetch('/api/catalog'), apiFetch('/api/engines')]);
         state.catalog = catalog;
+        state.nles = nles;
+        renderNlePanel();
 
         const aiEl = $('pill-ai');
         aiEl.innerHTML = '<i class="dot"></i> ' + (status.ai.enabled ? 'AI: ' + status.ai.model : 'AI: Offline Heuristic');
@@ -1206,6 +1370,7 @@ export function renderStudioHtml() {
       $('btn-play').disabled = false;
       $('scrubber').disabled = false;
 
+      renderSubjectsPanel();
       renderPublishPack();
       renderCodeView();
       renderStageAt(0);
@@ -1230,6 +1395,7 @@ export function renderStudioHtml() {
           })
         });
         state.brief = data.brief;
+        state.mediaIndex = data.mediaIndex || null;
         state.storyboard = data.storyboard;
         state.timeline = data.timeline;
         state.previews = data.previews || state.previews;
@@ -1283,7 +1449,7 @@ export function renderStudioHtml() {
     function downloadActiveCode() {
       const content = state.previews[state.activeCodeKey];
       if (!content) return showToast('请先生成时间轴');
-      const nameMap = { ass: 'subtitles.ass', srt: 'subtitles.srt', ffmpegPs1: 'render.ps1', ffmpegSh: 'render.sh', capcutJson: 'draft_content.json' };
+      const nameMap = { ass: 'subtitles.ass', srt: 'subtitles.srt', fcpxml: 'timeline.fcpxml', premiereXml: 'premiere-project.xml', ffmpegPs1: 'render.ps1', ffmpegSh: 'render.sh', capcutJson: 'draft_content.json' };
       const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1334,6 +1500,13 @@ export function renderStudioHtml() {
     });
 
     $('btn-plan').addEventListener('click', runPlan);
+    $('btn-auto-folder').addEventListener('click', runAutoFolder);
+    $('btn-refresh-nles').addEventListener('click', async () => {
+      state.nles = await apiFetch('/api/engines');
+      renderNlePanel();
+      showToast('↻ 已刷新本机剪辑软件探测列表');
+    });
+    $('btn-run-custom').addEventListener('click', () => invokeNleFromUi('custom', true));
     $('btn-export').addEventListener('click', exportBundle);
     $('btn-rebuild').addEventListener('click', () => { syncEditsFromDom(); rebuildFromState(); });
     $('btn-add-scene').addEventListener('click', () => {

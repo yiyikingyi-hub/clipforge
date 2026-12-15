@@ -1,10 +1,11 @@
 /**
- * ClipForge Local Web Studio HTTP Server (v0.2 — High-Speed + Gzip + Multi-Preset Catalog)
+ * ClipForge Local Web Studio HTTP Server (v0.3 — Auto-Workspace + Subject Analysis + Multi-NLE Bridge)
  * Zero external dependencies:
  * - Pre-renders and pre-compresses (gzip) Studio HTML into memory for <1ms TTFB
- * - Exposes /api/catalog (categorized templates, aspects, themes, 4 creator sample briefs)
- * - Streams live ASS / SRT / FFmpeg / CapCut previews alongside Timeline IR
- * - Reports exact server latency via X-Response-Time header
+ * - Exposes /api/engines (auto-detects local FFmpeg/Jianying/CapCut/Resolve/Premiere/Shotcut/Blender)
+ * - Exposes /api/auto-folder (one-click mixed workspace auto-discovery: script + person/B-roll/BGM/SFX)
+ * - Exposes /api/invoke-nle (export + trigger FFmpeg render, sync to Jianying/CapCut, or launch external NLE)
+ * - Streams live ASS / SRT / FFmpeg / CapCut / FCPXML / Premiere XML previews alongside Timeline IR
  */
 
 import http from 'node:http';
@@ -15,6 +16,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { ingestContent } from '../ingest/content-ingestor.mjs';
 import { indexMediaDirectory, probeBinary } from '../ingest/media-indexer.mjs';
+import { analyzeMediaSubjects, discoverWorkspace } from '../ingest/subject-analyzer.mjs';
 import { VIRAL_TEMPLATES, TEMPLATE_CATEGORIES, ASPECT_PRESETS } from '../director/templates.mjs';
 import { directStoryboard, evaluateViralScore } from '../director/script-director.mjs';
 import { resolveAiConfig } from '../director/llm-client.mjs';
@@ -22,6 +24,8 @@ import { buildTimeline } from '../editor/timeline.mjs';
 import { SUBTITLE_THEMES, generateAss, generateSrt } from '../editor/subtitle-engine.mjs';
 import { compileFfmpegPlan } from '../exporter/ffmpeg-compiler.mjs';
 import { buildCapCutDraft, writeCapCutDraft } from '../exporter/capcut-exporter.mjs';
+import { buildFcpxml, buildPremiereXml, writeNleProjectFiles } from '../exporter/fcpxml-exporter.mjs';
+import { detectInstalledNles, invokeExternalNle } from '../exporter/nle-bridge.mjs';
 import { renderStudioHtml } from './ui.mjs';
 
 const gzipAsync = promisify(zlib.gzip);
@@ -33,7 +37,7 @@ const BUILTIN_SAMPLES = {
     label: 'AI 开源爆款',
     category: 'growth',
     recommendedTemplate: 'hook-pain-solution',
-    content: null // loaded from examples/sample-brief.md
+    content: null
   },
   'podcast-srt': {
     id: 'podcast-srt',
@@ -69,17 +73,17 @@ const BUILTIN_SAMPLES = {
     label: '新品炸场发布',
     category: 'launch',
     recommendedTemplate: 'product-launch',
-    content: `# 零依赖开源神器发布：30 秒把文章变成可精修短视频！
+    content: `# 零依赖开源神器发布：30 秒把素材文件夹自动剪成爆款短视频！
 
-> 告别 4 小时手工剪辑，今天开源的 **ClipForge v0.2** 把采集、分镜、动态字幕和剪映草稿全部打通！
+> 告别 4 小时手工剪辑，今天开源的 **ClipForge v0.3** 自动识别人物特写、口播主镜、空镜与音效，一键直出 MP4 或拉起剪映、达芬奇、Premiere！
 
 ## 旧流程 vs 新范式
 传统自动剪辑脚本动辄安装 3GB Python 依赖，出片像呆板 PPT，更致命的是导出成片后完全改不了。
 
 ## 三大核心突破
-- **毫秒级高精度采集**：自动去噪、去重、识别数据锚点与 3 秒钩子金句，实测处理仅需 3 毫秒。
+- **人物与全方位素材自动识别**：自动区分人物口播主镜、特写、动作空镜、产品录屏、BGM 与转场音效，按 A/B-Roll 电影感节奏自动交替混剪。
 - **6 大爆款结构模板**：覆盖干货科普、新品宣发、播客 SRT 切片与对比测评，内置 60fps 实时预览监视器。
-- **拒绝黑盒导出**：一键生成 FFmpeg 渲染脚本的同时，同步导出**剪映 / CapCut 兼容草稿**，任意镜头随时二次精修！
+- **全生态外部剪辑软件联动**：支持本机 FFmpeg 一键出片、自动写入剪映专业版草稿箱，并同步导出达芬奇 FCPXML 1.10 与 Premiere XML！
 
 ## 免费开源
 MIT 协议完全免费，零第三方依赖，支持 OpenAI、DeepSeek 与本地 Ollama。去 GitHub 给 **ClipForge** 点个 Star 立刻体验！`
@@ -97,20 +101,16 @@ MIT 协议完全免费，零第三方依赖，支持 OpenAI、DeepSeek 与本地
 很多团队把 80% 精力耗在片头动画和调色上，前 5 秒还没讲到观众关心的问题，75% 的人就已经划走了。
 
 ## 关键反转
-后来我们做了一组 50 条视频的 A/B 实测：砍掉冗长片头，直接在前 3 秒抛出反常识结论和数据锚点，平均每 4 秒切换一次画面与高亮关键词，结果完播率从 11% 直接拉升到 46%！
+后来我们做了一组 50 条视频的 A/B 实测：砍掉冗长片头，直接在前 3 秒用人物特写抛出反常识结论和数据锚点，平均每 4 秒在人物主镜与产品 B-Roll 间切换，结果完播率从 11% 直接拉升到 46%！
 
 ## 底层方法论
-短视频的核心不是炫技，而是**信息密度 × 节奏卡点 × 视觉锚点**。把这套规则模板化、自动化之后，普通人也能稳定产出高留存内容。
+短视频的核心不是炫技，而是**信息密度 × A/B-Roll 节奏卡点 × 视觉锚点**。把这套规则模板化、自动化之后，普通人也能稳定产出高留存内容。
 
 ## 互动
 你觉得一条爆款视频最重要的是「前 3 秒钩子」还是「画面质感」？评论区投出你的答案！`
   }
 };
 
-/**
- * Read JSON body from IncomingMessage with size guard.
- * @param {http.IncomingMessage} req
- */
 async function readJsonBody(req) {
   const chunks = [];
   let total = 0;
@@ -125,9 +125,6 @@ async function readJsonBody(req) {
   return raw ? JSON.parse(raw) : {};
 }
 
-/**
- * Send JSON HTTP response with optional gzip compression and X-Response-Time header.
- */
 async function sendJson(req, res, status, payload, startTime) {
   const rawBuf = Buffer.from(JSON.stringify(payload), 'utf8');
   const elapsedMs = (performance.now() - startTime).toFixed(2);
@@ -156,7 +153,7 @@ async function sendJson(req, res, status, payload, startTime) {
 }
 
 /**
- * Build live preview snippets (ASS, SRT, FFmpeg scripts, CapCut JSON) for Studio Code Inspector.
+ * Build live preview snippets for all supported export formats.
  * @param {object} timeline
  */
 function buildLivePreviews(timeline) {
@@ -167,17 +164,23 @@ function buildLivePreviews(timeline) {
     assPath: './subtitles.ass'
   });
   const capcut = buildCapCutDraft(timeline);
+  const fcpxml = buildFcpxml(timeline);
+  const premiereXml = buildPremiereXml(timeline);
+
   return {
     srt,
     ass,
     ffmpegPs1: ffmpeg.powershellScript,
     ffmpegSh: ffmpeg.bashScript,
-    capcutJson: JSON.stringify(capcut.draftContent, null, 2)
+    capcutJson: JSON.stringify(capcut.draftContent, null, 2),
+    fcpxml,
+    premiereXml
   };
 }
 
 /**
- * Write a full production export bundle to disk.
+ * Write a complete multi-NLE production export bundle to disk.
+ * Includes: storyboard/timeline JSON, ASS/SRT, FFmpeg scripts, CapCut draft, FCPXML 1.10 & Premiere XML.
  * @param {{ brief?: object, storyboard: object, timeline: object, outDir: string }} params
  */
 export async function writeProjectBundle(params) {
@@ -200,14 +203,15 @@ export async function writeProjectBundle(params) {
     assPath
   });
 
-  await Promise.all([
+  const [, , , , , , , nleFiles] = await Promise.all([
     fs.writeFile(storyboardPath, JSON.stringify(params.storyboard, null, 2), 'utf8'),
     fs.writeFile(timelinePath, JSON.stringify(params.timeline, null, 2), 'utf8'),
     fs.writeFile(srtPath, srt, 'utf8'),
     fs.writeFile(assPath, ass, 'utf8'),
     fs.writeFile(shPath, ffmpegPlan.bashScript, 'utf8'),
     fs.writeFile(ps1Path, ffmpegPlan.powershellScript, 'utf8'),
-    writeCapCutDraft(params.timeline, capcutDir)
+    writeCapCutDraft(params.timeline, capcutDir),
+    writeNleProjectFiles(params.timeline, absOut)
   ]);
 
   if (params.brief) {
@@ -221,6 +225,8 @@ export async function writeProjectBundle(params) {
     srtPath,
     ffmpegPlan,
     capcutDir,
+    fcpxmlPath: nleFiles.fcpxmlPath,
+    premiereXmlPath: nleFiles.premiereXmlPath,
     files: [
       'storyboard.json',
       'timeline.json',
@@ -228,6 +234,8 @@ export async function writeProjectBundle(params) {
       'subtitles.ass',
       'render.ps1',
       'render.sh',
+      'timeline.fcpxml',
+      'premiere-project.xml',
       'capcut-draft/draft_content.json',
       'capcut-draft/draft_meta_info.json'
     ]
@@ -290,10 +298,16 @@ export async function createStudioServer(options = {}) {
         const ffmpeg = await probeBinary('ffmpeg');
         await sendJson(req, res, 200, {
           name: 'ClipForge Studio',
-          version: '0.2.0',
+          version: '0.3.0',
           ai: { enabled: aiCfg.enabled, model: aiCfg.model, baseUrl: aiCfg.baseUrl },
           ffmpeg
         }, startTime);
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/engines') {
+        const nles = await detectInstalledNles();
+        await sendJson(req, res, 200, nles, startTime);
         return;
       }
 
@@ -320,13 +334,48 @@ export async function createStudioServer(options = {}) {
         return;
       }
 
+      if (req.method === 'POST' && url.pathname === '/api/auto-folder') {
+        const body = await readJsonBody(req);
+        if (!body.workspaceDir) {
+          await sendJson(req, res, 400, { error: 'workspaceDir is required.' }, startTime);
+          return;
+        }
+        const discovered = await discoverWorkspace(body.workspaceDir, {
+          detectSilence: Boolean(body.detectSilence),
+          deepVideoProbe: Boolean(body.deepVideoProbe)
+        });
+        const storyboard = await directStoryboard(discovered.brief, {
+          template: body.template,
+          speechRate: body.speechRate ? Number(body.speechRate) : undefined,
+          forceOffline: Boolean(body.forceOffline)
+        });
+        const timeline = buildTimeline(storyboard, discovered.mediaIndex, {
+          aspect: body.aspect || '9:16',
+          subtitleTheme: body.subtitleTheme || 'cyber-gold'
+        });
+        const previews = buildLivePreviews(timeline);
+        const computeMs = Number((performance.now() - startTime).toFixed(2));
+        await sendJson(req, res, 200, {
+          workspaceDir: discovered.workspaceDir,
+          scriptFiles: discovered.scriptFiles,
+          brief: discovered.brief,
+          mediaIndex: discovered.mediaIndex,
+          storyboard,
+          timeline,
+          previews,
+          computeMs
+        }, startTime);
+        return;
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/plan') {
         const body = await readJsonBody(req);
         const brief = ingestContent(body.content || '', {
           source: 'studio-input',
           format: body.format || undefined
         });
-        const mediaIndex = body.assetsDir ? await indexMediaDirectory(body.assetsDir) : null;
+        const mediaRaw = body.assetsDir ? await indexMediaDirectory(body.assetsDir) : null;
+        const mediaIndex = mediaRaw ? await analyzeMediaSubjects(mediaRaw) : null;
         const storyboard = await directStoryboard(brief, {
           template: body.template,
           speechRate: body.speechRate ? Number(body.speechRate) : undefined,
@@ -338,13 +387,14 @@ export async function createStudioServer(options = {}) {
         });
         const previews = buildLivePreviews(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
-        await sendJson(req, res, 200, { brief, storyboard, timeline, previews, computeMs }, startTime);
+        await sendJson(req, res, 200, { brief, mediaIndex, storyboard, timeline, previews, computeMs }, startTime);
         return;
       }
 
       if (req.method === 'POST' && url.pathname === '/api/rebuild') {
         const body = await readJsonBody(req);
-        const mediaIndex = body.assetsDir ? await indexMediaDirectory(body.assetsDir) : null;
+        const mediaRaw = body.assetsDir ? await indexMediaDirectory(body.assetsDir) : null;
+        const mediaIndex = mediaRaw ? await analyzeMediaSubjects(mediaRaw) : body.mediaIndex || null;
         const storyboard = body.storyboard;
         if (body.brief && storyboard?.scenes) {
           storyboard.viralScore = evaluateViralScore(storyboard.scenes, body.brief);
@@ -355,7 +405,7 @@ export async function createStudioServer(options = {}) {
         });
         const previews = buildLivePreviews(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
-        await sendJson(req, res, 200, { storyboard, timeline, previews, computeMs }, startTime);
+        await sendJson(req, res, 200, { storyboard, mediaIndex, timeline, previews, computeMs }, startTime);
         return;
       }
 
@@ -371,6 +421,34 @@ export async function createStudioServer(options = {}) {
         });
         const computeMs = Number((performance.now() - startTime).toFixed(2));
         await sendJson(req, res, 200, { outputDir: bundle.outputDir, files: bundle.files, computeMs }, startTime);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/invoke-nle') {
+        const body = await readJsonBody(req);
+        if (!body.timeline || !body.storyboard) {
+          await sendJson(req, res, 400, { error: 'storyboard and timeline are required.' }, startTime);
+          return;
+        }
+        const slug = `nle-${body.engine || 'ffmpeg'}-${Date.now()}`;
+        const outDir = path.join(exportBaseDir, slug);
+        const bundle = await writeProjectBundle({
+          brief: body.brief,
+          storyboard: body.storyboard,
+          timeline: body.timeline,
+          outDir
+        });
+        const nleResult = await invokeExternalNle({
+          engine: body.engine || 'ffmpeg',
+          bundle,
+          projectTitle: body.storyboard.title,
+          launch: Boolean(body.launch),
+          dryRun: Boolean(body.dryRun),
+          customExecutable: body.customExecutable || undefined,
+          customArgs: Array.isArray(body.customArgs) ? body.customArgs : undefined
+        });
+        const computeMs = Number((performance.now() - startTime).toFixed(2));
+        await sendJson(req, res, 200, { outputDir: bundle.outputDir, files: bundle.files, nle: nleResult, computeMs }, startTime);
         return;
       }
 
