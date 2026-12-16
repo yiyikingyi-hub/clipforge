@@ -1,10 +1,10 @@
 /**
- * ClipForge Web Studio UI (v0.3 — Minimalist High-Star OSS Aesthetic inspired by Linear / Vercel / shadcn-ui)
+ * ClipForge Web Studio UI (v0.5 — Minimalist High-Star OSS Aesthetic inspired by Linear / Vercel / shadcn-ui)
  * - Clean neutral zinc/slate surface palette, crisp 1px borders, subtle ambient radial glow, zero visual clutter
  * - Unified Mode Switcher (Script / SRT Mode vs. Single-Folder Auto-Edit Mode) — no duplicated path inputs
  * - Zero personal usernames, zero hardcoded drive letters, zero raw engineering debug noise
- * - Full v0.3 workflow: Subject/Person Asset Library, 5-Track Timeline (Video/Voice/Subs/SFX/BGM),
- *   3-Style Hook Switcher, Live Multi-Aspect Previewer, Publish Pack & Multi-NLE Dispatch Center
+ * - Full v0.5 workflow: Subject/Person Asset Library, 5-Track Timeline (Video/Voice/Subs/SFX/BGM),
+ *   3-Style Hook Switcher, Quality Score Pill, Blueprint (.cfbp.json) Export, Live Multi-Aspect Previewer & Multi-NLE Dispatch
  */
 
 export function renderStudioHtml() {
@@ -497,11 +497,13 @@ export function renderStudioHtml() {
     <div class="brand">
       <div class="brand-mark">CF</div>
       <span class="brand-title">ClipForge Studio</span>
-      <span class="brand-ver">v0.4.0</span>
+      <span class="brand-ver">v0.5.0</span>
     </div>
     <div class="topbar-right">
       <span id="pill-engine" class="badge"><i class="dot"></i> 初始化中</span>
       <span id="pill-nle" class="badge">探测本地软件...</span>
+      <span id="pill-quality" class="badge" style="cursor:pointer" title="点击查看时间轴质量体检报告">质检待运行</span>
+      <button class="btn btn-sm" id="btn-export-bp" disabled>保存风格蓝图</button>
       <button class="btn btn-sm btn-primary" id="btn-export-top" disabled>导出全套工程</button>
     </div>
   </header>
@@ -780,6 +782,7 @@ export function renderStudioHtml() {
       nles: null,
       storyboard: null,
       timeline: null,
+      quality: null,
       previews: { ass: '', srt: '', fcpxml: '', premiereXml: '', ffmpegPs1: '', ffmpegSh: '', capcutJson: '' },
       activeCodeKey: 'ass',
       playing: false,
@@ -954,6 +957,7 @@ export function renderStudioHtml() {
         state.mediaIndex = data.mediaIndex;
         state.storyboard = data.storyboard;
         state.timeline = data.timeline;
+        state.quality = data.quality || null;
         state.previews = data.previews || state.previews;
         $('assets-dir').value = data.workspaceDir;
         $('source-text').value = '# ' + data.brief.title + '\\n\\n' + data.brief.segments.map((s) => s.text).join('\\n');
@@ -1169,7 +1173,13 @@ export function renderStudioHtml() {
       $('m-scenes').textContent = storyboard.scenes.length + ' / ' + timeline.tracks.subtitles.length;
       $('cnt-scenes').textContent = storyboard.scenes.length;
       const beatTag = timeline.beatSync?.enabled ? (' · ' + timeline.beatSync.bpm + ' BPM 卡点 ' + timeline.beatSync.snappedCuts + ' 镜') : '';
-      $('tl-summary').textContent = timeline.aspect.id + ' · ' + timeline.totalDurationSec.toFixed(2) + 's' + beatTag;
+      $('tl-summary').textContent = timeline.aspect.id + ' · rev ' + (timeline.revision || 1) + ' · ' + timeline.totalDurationSec.toFixed(2) + 's' + beatTag;
+      $('btn-export-bp').disabled = false;
+      if (state.quality) {
+        const qp = $('pill-quality');
+        qp.textContent = '质检 ' + state.quality.score + '分 (' + state.quality.grade + ')';
+        qp.className = 'badge ' + (state.quality.passed ? 'ok' : 'warn');
+      }
 
       const ms = timeline.matchSummary || {};
       $('m-assets').textContent = (ms.matchedMedia || 0) + '/' + (ms.totalScenes || 0);
@@ -1360,6 +1370,7 @@ export function renderStudioHtml() {
         state.mediaIndex = data.mediaIndex || null;
         state.storyboard = data.storyboard;
         state.timeline = data.timeline;
+        state.quality = data.quality || null;
         state.previews = data.previews || state.previews;
         renderWorkspace();
         showToast('生成完成 · 爆款分 ' + data.storyboard.viralScore.total + '/100 · 时长 ' + data.timeline.totalDurationSec + 's');
@@ -1388,6 +1399,7 @@ export function renderStudioHtml() {
       });
       if (data.storyboard) state.storyboard = data.storyboard;
       state.timeline = data.timeline;
+      state.quality = data.quality || null;
       state.previews = data.previews || state.previews;
       renderWorkspace();
       showToast(msg || '已更新多轨时间轴与字幕');
@@ -1479,6 +1491,35 @@ export function renderStudioHtml() {
       showToast('已刷新本机剪辑软件列表');
     });
     $('btn-run-custom').addEventListener('click', () => invokeNleFromUi('custom', true));
+    async function exportBlueprintFile() {
+      if (!state.timeline) return;
+      try {
+        const data = await apiFetch('/api/blueprint/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ timeline: state.timeline })
+        });
+        const bp = data.blueprint;
+        const blob = new Blob([JSON.stringify(bp, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (bp.id || 'clipforge-style') + '.cfbp.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已导出可复用风格蓝图: ' + a.download);
+      } catch (err) {
+        showToast('导出蓝图失败: ' + err.message);
+      }
+    }
+
+    $('btn-export-bp').addEventListener('click', exportBlueprintFile);
+    $('pill-quality').addEventListener('click', () => {
+      if (!state.quality) return showToast('请先生成时间轴');
+      const q = state.quality;
+      const detail = q.issues.length ? q.issues.map((i) => '[' + i.severity.toUpperCase() + '] ' + i.message).join('\\n') : '所有节奏、字幕与音轨检测全部通过！';
+      showToast('质量体检 ' + q.score + '/100 (Grade ' + q.grade + ')\\n' + detail);
+    });
     $('btn-export-top').addEventListener('click', exportBundle);
     $('btn-rebuild').addEventListener('click', () => { syncEditsFromDom(); rebuildFromState(); });
     $('btn-add-scene').addEventListener('click', () => {
