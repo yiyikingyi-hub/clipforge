@@ -27,11 +27,11 @@
 
 <p align="center">
   <a href="./README.zh-CN.md">简体中文</a> ·
-  <a href="#quick-start">Quick Start</a> ·
+  <a href="#ai-agent-skill-codex--claude-code--cursor">Agent Skill</a> ·
+  <a href="#template--blueprint-gallery">Templates</a> ·
+  <a href="#atomic-patch-undo--quality-inspect">Patch &amp; Inspect</a> ·
   <a href="#multi-nle-bridge">Multi-NLE Bridge</a> ·
-  <a href="#web-studio">Web Studio</a> ·
-  <a href="#cli-reference">CLI</a> ·
-  <a href="#programmatic-api">API</a>
+  <a href="#cli-reference">CLI</a>
 </p>
 
 ---
@@ -42,21 +42,75 @@ Most automated video tools force you into **multi-GB Python/CUDA stacks**, outpu
 
 **ClipForge** is built on pure Node.js (`0` runtime dependencies): drop a folder of raw footage and notes, and get a retention-structured **5-track timeline** ready for **FFmpeg**, **CapCut / Jianying**, **DaVinci Resolve**, **Final Cut Pro**, or **Adobe Premiere Pro**.
 
-| Feature | Typical AI Video Scripts | ClipForge v0.4 |
+| Feature | Typical AI Video Scripts | ClipForge v0.5 |
 | :--- | :--- | :--- |
-| **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+, ~99 kB tarball) |
-| **Subject & Speech Awareness** | Random clip concatenation | **Auto-classifies person close-ups, talking-head, B-roll, screen demos, BGM & SFX + Whisper SRT** |
-| **Editing Rhythm** | Flat slideshow pacing | **BGM beat-onset snapping (`--beat-sync`), A/B-Roll alternation, 6 templates & SFX transitions** |
-| **Editability** | Black-box MP4 only | **Editable drafts: CapCut/Jianying + FCPXML 1.10 + Premiere XMEML v5 + FFmpeg** |
-| **External NLE & Batch Watch** | Manual copy/import | **Auto-detects NLEs, syncs drafts, launches apps, custom CLI hooks & `clipforge watch`** |
+| **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+, ~124 kB tarball) |
+| **AI Assistant Native** | Manual CLI memorization | **Built-in `SKILL.md` + `AGENTS.md` for Codex CLI, Claude Code & Cursor** |
+| **Incremental Editing** | Re-run entire pipeline blindly | **Version-checked atomic `patch`, `diff`, receipts & one-command `undo`** |
+| **Reusable Styles** | Hardcoded one-off presets | **Shareable `.cfbp.json` Blueprints extracted from any timeline or video** |
+| **Pre-Flight QA** | Blind export, broken subtitles | **0–100 Quality Inspector (`inspect`) + FFmpeg `contact-sheet.png` visual grid** |
+| **Editability & Multi-NLE** | Black-box MP4 only | **CapCut/Jianying + DaVinci (`FCPXML 1.10`) + Premiere (`XMEML v5`) + FFmpeg** |
 | **Offline & BYOK** | Hard-locked to paid cloud API | **Works 100% offline (~5ms) or BYOK OpenAI / DeepSeek / Qwen / Ollama** |
+
+---
+
+## AI Agent Skill (Codex / Claude Code / Cursor)
+
+ClipForge ships with a native agent workflow guide at [`skills/clipforge/SKILL.md`](./skills/clipforge/SKILL.md) and [`AGENTS.md`](./AGENTS.md). Point **OpenAI Codex CLI**, **Claude Code**, **Cursor**, or **Antigravity** at this repo and ask in plain language:
+
+> *"Scan `./my-shoot`, assemble a 9:16 beat-synced cut using `viral-fast-cut`, run quality inspection, tighten Scene 1 to 2.4s if the hook is slow, and export an editable Jianying + DaVinci timeline."*
+
+Your AI assistant will follow a deterministic, reversible loop: **Discover → Assemble → Inspect → Surgical Patch / Undo → Multi-NLE Sync**.
+
+---
+
+## Template & Blueprint Gallery
+
+<p align="center">
+  <img src="./docs/assets/templates-gallery.svg" alt="ClipForge 6 Viral Narrative Templates & Reusable Blueprints Gallery" width="100%" />
+</p>
+
+Extract any winning timeline—or reference `.mp4`—into a portable **ClipForge Blueprint (`.cfbp.json`)** and reuse the exact pacing, A/B-Roll ratio, motion rhythm, and subtitle aesthetic on future shoots:
+
+```bash
+# List built-in blueprints (viral-fast-cut, tech-explainer, podcast-highlight)
+node ./bin/clipforge.mjs blueprint list
+
+# Extract a reusable style blueprint from a project dir, timeline.json, or reference video
+node ./bin/clipforge.mjs blueprint extract ./dist-demo --out ./my-style.cfbp.json
+
+# Apply it to your next shoot
+node ./bin/clipforge.mjs auto ./next-shoot --blueprint ./my-style.cfbp.json --out ./next-out
+```
+
+---
+
+## Atomic Patch, Undo & Quality Inspect
+
+Edit generated timelines like versioned code—every change is **revision-checked**, emits a **structured receipt**, saves a **rollback snapshot** under `.clipforge/history/`, and automatically re-syncs ASS/SRT, FFmpeg scripts, CapCut drafts, FCPXML, and Premiere XML:
+
+```bash
+# 1. Audit timeline quality (0–100 score + optional FFmpeg keyframe contact sheet)
+node ./bin/clipforge.mjs inspect ./dist-demo --contact-sheet --write-report
+
+# 2. Apply atomic surgical edits with optimistic revision locking
+node ./bin/clipforge.mjs patch ./dist-demo \
+  --expected-revision 1 \
+  --actor codex \
+  --reason "Tighten opening hook and lower BGM" \
+  --ops '[{"op":"trim","clipId":"v-1","durationMs":2400},{"op":"set-bgm","volumeDb":-18,"ducking":true}]'
+
+# 3. Review revision journal or roll back cleanly in one command
+node ./bin/clipforge.mjs history ./dist-demo
+node ./bin/clipforge.mjs undo ./dist-demo --steps 1
+```
 
 ---
 
 ## Live Workflow Preview
 
 <p align="center">
-  <img src="./docs/assets/workflow-demo.svg" alt="ClipForge v0.4 Beat-Synced Multi-Track Pipeline" width="100%" />
+  <img src="./docs/assets/workflow-demo.svg" alt="ClipForge Beat-Synced Multi-Track Pipeline" width="100%" />
 </p>
 
 ---
@@ -164,7 +218,7 @@ npm run studio
 ```
 
 - **Two Clean Modes**: Switch between **Script / SRT Input** (with 4 starter presets & drag-and-drop import) and **Single-Folder Auto-Edit** (auto-recognizing subjects, shots & SFX).
-- **Interactive Multi-Track Editing**: Reorder, add, edit, or delete scenes; switch between 3 generated viral opening hooks; inspect recognized person/B-roll assets.
+- **Interactive Multi-Track Editing**: Reorder, add, edit, or delete scenes; switch between 3 generated viral opening hooks; inspect recognized person/B-roll assets; live quality score pill & one-click `.cfbp.json` blueprint export.
 - **Live Device Previewer**: Real-time `9:16`, `16:9`, and `1:1` stage preview with safe-area guides, motion simulation, and variable playback speed.
 - **External NLE Dispatch**: One-click FFmpeg MP4 render, Jianying/CapCut draft sync, FCPXML/Premiere XML export, or custom CLI hook execution.
 
@@ -174,15 +228,21 @@ npm run studio
 
 | Command | Description |
 | :--- | :--- |
-| `clipforge auto <folder>` | Auto-discover scripts + person/B-roll/BGM/SFX assets, optional `--beat-sync`/`--transcribe` & invoke NLE |
+| `clipforge auto <folder>` | Auto-discover scripts + person/B-roll/BGM/SFX assets, apply `--blueprint`/`--beat-sync`/`--transcribe` & invoke NLE |
 | `clipforge watch <dir>` | Watch a root folder and auto-edit every new shoot subfolder automatically |
 | `clipforge transcribe <media>` | Transcribe speech video/audio to timestamped SRT (local Whisper CLI or OpenAI API) |
 | `clipforge build <source>` | Ingest Markdown/TXT/SRT/URL, direct storyboard & export all NLE formats |
+| `clipforge patch <outDir>` | Apply version-checked atomic ops (`trim`/`split`/`swap-asset`/`update-subtitle`/`set-bgm`/`set-theme`) & resync NLEs |
+| `clipforge undo <outDir>` | Roll back the last N patches from `.clipforge/history/` and resync all exports |
+| `clipforge history <outDir>` | Print revision journal & patch receipts for a project directory |
+| `clipforge diff <tlA> <tlB>` | Compare two `timeline.json` revisions structurally |
+| `clipforge blueprint <list\|extract>` | List built-in styles or extract reusable `.cfbp.json` from a timeline or reference video |
+| `clipforge inspect <outDir>` | Audit timeline quality (`0–100`) & optionally generate FFmpeg `contact-sheet.png` |
 | `clipforge engines` | Detect locally installed editing engines & NLE paths |
 | `clipforge ingest <source>` | Run precision content & subject analysis without building |
 | `clipforge studio` | Launch local Web Studio (`--port 4173`, `--host 127.0.0.1`) |
 | `clipforge templates` | List all 6 viral templates, aspect presets & ASS subtitle themes |
-| `clipforge doctor` | Verify Node.js, FFmpeg/FFprobe, installed NLEs & AI configuration |
+| `clipforge doctor` | Verify Node.js, FFmpeg/FFprobe, Whisper, installed NLEs & AI configuration |
 
 <details>
 <summary><strong>AI Provider Configuration (BYOK — OpenAI / DeepSeek / Qwen / Ollama)</strong></summary>
@@ -238,8 +298,9 @@ await invokeExternalNle({ engine: 'jianying', bundle, projectTitle: storyboard.t
 - [x] Audio beat-onset detection & BPM cut snapping (`--beat-sync`)
 - [x] Local Whisper / Faster-Whisper / whisper.cpp & OpenAI API speech-to-SRT adapter (`clipforge transcribe`)
 - [x] Unattended batch folder watch mode (`clipforge watch`)
+- [x] Native AI Agent Skill (`SKILL.md` / `AGENTS.md`), versioned Timeline Patch/Undo, Reusable Blueprints (`.cfbp.json`) & Quality Inspector (`clipforge inspect`)
 - [ ] Optional stock B-roll & semantic vector search plugin hooks
-- [ ] OpenTimelineIO (OTIO) exporter & community template marketplace
+- [ ] OpenTimelineIO (OTIO) exporter & community blueprint registry
 
 ---
 

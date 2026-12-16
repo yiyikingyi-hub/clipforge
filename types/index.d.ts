@@ -348,3 +348,84 @@ export function startWorkspaceWatcher(
   watchDir: string,
   options?: Record<string, unknown>
 ): Promise<{ watchDir: string; statePath: string; runScanNow: () => Promise<Array<Record<string, unknown>>>; stop: () => void }>;
+
+export interface TimelinePatchOp {
+  op: 'trim' | 'split' | 'delete-clip' | 'reorder-clips' | 'swap-asset' | 'update-subtitle' | 'set-bgm' | 'set-theme';
+  [key: string]: unknown;
+}
+
+export interface TimelinePatchResult {
+  ok: boolean;
+  error?: string;
+  code?: string;
+  timeline?: TimelineIR & { revision: number };
+  receipt: Record<string, unknown>;
+  diff?: Record<string, unknown>;
+}
+
+export function applyTimelinePatch(
+  timeline: TimelineIR,
+  request: { expectedRevision?: number; actor?: string; reason?: string; ops: TimelinePatchOp[] }
+): TimelinePatchResult;
+export function diffTimelines(before: TimelineIR, after: TimelineIR): Record<string, unknown>;
+export function resyncProjectExports(projectDir: string, timeline: TimelineIR): Promise<{ outputDir: string; updatedFiles: string[] }>;
+export function applyProjectPatch(
+  projectDir: string,
+  request: { expectedRevision?: number; actor?: string; reason?: string; ops: TimelinePatchOp[] }
+): Promise<TimelinePatchResult & { projectDir: string; snapshotFile?: string; syncedFiles?: string[] }>;
+export function listProjectHistory(projectDir: string): Promise<{ projectDir: string; count: number; entries: Array<Record<string, unknown>> }>;
+export function undoProjectPatch(
+  projectDir: string,
+  steps?: number
+): Promise<{ ok: boolean; projectDir: string; rolledBackSteps?: number; restoredRevision?: number; timeline?: TimelineIR; syncedFiles?: string[]; error?: string }>;
+
+export interface ClipForgeBlueprint {
+  schema: 'clipforge.blueprint/1.0';
+  id: string;
+  name: string;
+  nameZh?: string;
+  description: string;
+  templateId: string;
+  aspect: '9:16' | '16:9' | '1:1';
+  subtitleTheme: 'cyber-gold' | 'neon-impact' | 'minimal-clean';
+  rhythm: {
+    avgClipDurationMs: number;
+    hookDurationMs: number;
+    minClipDurationMs: number;
+    maxClipDurationMs: number;
+    beatSync: boolean;
+    bpm: number;
+  };
+  composition: Record<string, unknown>;
+  audio: { bgmVolumeDb: number; bgmDucking: boolean };
+}
+
+export const BLUEPRINT_SCHEMA_VERSION: 'clipforge.blueprint/1.0';
+export const BUILTIN_BLUEPRINTS: Record<string, ClipForgeBlueprint>;
+export function extractBlueprintFromTimeline(timeline: TimelineIR, meta?: Record<string, unknown>): ClipForgeBlueprint;
+export function extractBlueprintFromVideo(videoPath: string, meta?: Record<string, unknown>): Promise<ClipForgeBlueprint>;
+export function extractBlueprint(inputPath: string, meta?: Record<string, unknown>): Promise<ClipForgeBlueprint>;
+export function validateBlueprint(bp: unknown): { valid: boolean; errors: string[] };
+export function loadBlueprint(idOrPath: string): Promise<ClipForgeBlueprint>;
+export function applyBlueprintToOptions(blueprint: ClipForgeBlueprint | null, explicitOptions?: Record<string, unknown>): Record<string, unknown>;
+export function applyBlueprintPacingToStoryboard(storyboard: Storyboard, blueprint: ClipForgeBlueprint | null): Storyboard;
+
+export interface QualityInspectionReport {
+  score: number;
+  grade: 'A' | 'B' | 'C' | 'D';
+  passed: boolean;
+  metrics: Record<string, unknown>;
+  issues: Array<{ severity: 'error' | 'warn' | 'info'; code: string; message: string }>;
+  suggestions: string[];
+}
+
+export function inspectTimelineQuality(timeline: TimelineIR): QualityInspectionReport;
+export function generateContactSheet(
+  videoPath: string,
+  outputPath: string,
+  options?: { columns?: number; rows?: number; tileWidth?: number; durationSec?: number }
+): Promise<{ generated: boolean; outputPath?: string; bytes?: number; grid?: string; reason?: string }>;
+export function inspectProjectDir(
+  projectDir: string,
+  options?: { contactSheet?: boolean; writeReport?: boolean }
+): Promise<{ projectDir: string; inspectedAt: string; artifacts: Record<string, unknown>; quality: QualityInspectionReport; contactSheet: Record<string, unknown> }>;

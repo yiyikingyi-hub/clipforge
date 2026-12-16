@@ -27,11 +27,11 @@
 
 <p align="center">
   <a href="./README.md">English</a> ·
-  <a href="#快速上手">快速上手</a> ·
+  <a href="#ai-助手原生-skillcodex--claude-code--cursor">Agent Skill</a> ·
+  <a href="#模板画廊与可复用风格蓝图">模板画廊</a> ·
+  <a href="#增量补丁撤回与成片质量体检">补丁与质检</a> ·
   <a href="#多剪辑软件联动">多软件联动</a> ·
-  <a href="#web-studio-工作台">Web Studio</a> ·
-  <a href="#cli-命令参考">CLI 参考</a> ·
-  <a href="#路线图">路线图</a>
+  <a href="#cli-命令参考">CLI 参考</a>
 </p>
 
 ---
@@ -42,21 +42,75 @@
 
 **ClipForge** 基于纯 Node.js 20+ 构建（**0 第三方运行时依赖**）：只需丢入一个混合素材文件夹，即可自动识别人物、分镜、字幕与音效，产出标准 **5 轨时间轴**，并无缝交付给 **FFmpeg**、**剪映专业版 / CapCut**、**DaVinci Resolve** 或 **Adobe Premiere Pro**。
 
-| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.4 |
+| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.5 |
 | :--- | :--- | :--- |
-| **部署体积与依赖** | 2–5 GB Python + PyTorch | **零运行时依赖**（Node.js 20+，打包仅 ~99 kB） |
-| **人物与语音识别** | 随机拼接，不懂镜头语言 | **自动识别人物特写、口播主镜、录屏、空镜、BGM/SFX + Whisper 自动转 SRT** |
-| **剪辑节奏与字幕** | 呆板 PPT 式切换 | **BGM 节拍卡点吸附（`--beat-sync`）、A/B-Roll 交替混剪、6 大模板与高亮 ASS 字幕** |
-| **二次精修能力** | 黑盒 MP4，改不了轨道 | **同步产出剪映草稿 + 达芬奇 FCPXML 1.10 + Premiere XMEML v5 + FFmpeg** |
-| **外部软件与批量流水线** | 手工导入繁琐 | **探测本机软件、安全同步草稿、一键拉起、自定义 CLI 与 `clipforge watch` 无人值守批处理** |
+| **部署体积与依赖** | 2–5 GB Python + PyTorch | **零运行时依赖**（Node.js 20+，打包仅 ~124 kB） |
+| **AI 编程助手原生协作** | 需手工记忆复杂命令 | **内置 `SKILL.md` + `AGENTS.md`，直接交由 Codex CLI / Claude Code / Cursor 调度** |
+| **增量微调与安全撤回** | 每次改稿只能整条重跑 | **带版本号乐观锁的原子 `patch`、结构化回执、`diff` 与一键 `undo` 回滚** |
+| **风格沉淀与复用** | 每次重新调参 | **原创 `.cfbp.json` 可复用风格蓝图，支持从已有时间轴或参考视频一键提取节奏** |
+| **出片前自动质检** | 盲剪黑盒，容易压边/空镜重复 | **0–100 成片质量体检（`inspect`）+ FFmpeg 关键帧拼图 `contact-sheet.png`** |
+| **二次精修与多软件联动** | 黑盒 MP4，改不了轨道 | **同步产出剪映草稿 + 达芬奇 FCPXML 1.10 + Premiere XMEML v5 + FFmpeg** |
 | **AI 与离线可用性** | 强绑定昂贵云端接口 | **无 API Key 也能 5ms 离线跑通；支持任意 OpenAI 兼容模型与 Ollama** |
+
+---
+
+## AI 助手原生 Skill（Codex / Claude Code / Cursor）
+
+仓库内置开箱即用的跨助手操作规范 [`skills/clipforge/SKILL.md`](./skills/clipforge/SKILL.md) 与 [`AGENTS.md`](./AGENTS.md)。直接用 **OpenAI Codex CLI**、**Claude Code**、**Cursor** 或 **Antigravity** 打开本项目，用自然语言下达需求即可：
+
+> *“扫描 `./my-shoot` 目录，套用 `viral-fast-cut` 蓝图开启 BGM 卡点自动剪成 9:16，做一次质量体检，如果开头超过 3 秒就用 patch 裁到 2.4 秒，并同步写入剪映草稿与达芬奇工程。”*
+
+AI 助手将严格按 **环境探测 → 粗剪成片 → 质量体检 → 原子补丁微调 / 撤回 → 多软件交付** 的可追溯闭环执行。
+
+---
+
+## 模板画廊与可复用风格蓝图
+
+<p align="center">
+  <img src="./docs/assets/templates-gallery.svg" alt="ClipForge 6 大爆款叙事模板与可复用蓝图视觉画廊" width="100%" />
+</p>
+
+剪出一条爆款节奏后，可以一键抽离成便携的 **ClipForge 风格蓝图（`.cfbp.json`）**，沉淀切镜节奏、A/B-Roll 比例、运镜转场、字幕主题与卡点参数，下期直接复用：
+
+```bash
+# 查看内置蓝图（viral-fast-cut / tech-explainer / podcast-highlight）
+node ./bin/clipforge.mjs blueprint list
+
+# 从已有输出目录、timeline.json 或一条参考成片 MP4 中提取可复用风格蓝图
+node ./bin/clipforge.mjs blueprint extract ./dist-demo --out ./my-style.cfbp.json
+
+# 下一次拍摄直接套用同一套节奏与视觉风格
+node ./bin/clipforge.mjs auto ./next-shoot --blueprint ./my-style.cfbp.json --out ./next-out
+```
+
+---
+
+## 增量补丁撤回与成片质量体检
+
+像改代码一样精准迭代视频时间轴——每次修改都经过 **修订版本号校验（防误覆盖）**、输出 **操作回执**、自动写入 `.clipforge/history/` 快照，并同步重编译 ASS/SRT、FFmpeg、剪映草稿、达芬奇与 Premiere 工程：
+
+```bash
+# 1. 出片前质量体检（0–100 评分 + 可选 FFmpeg 关键帧拼图验收）
+node ./bin/clipforge.mjs inspect ./dist-demo --contact-sheet --write-report
+
+# 2. 对时间轴做原子化增量微调（如收紧开头到 2.4 秒、下调 BGM 音量）
+node ./bin/clipforge.mjs patch ./dist-demo \
+  --expected-revision 1 \
+  --actor codex \
+  --reason "收紧黄金3秒开头并优化背景音闪避" \
+  --ops '[{"op":"trim","clipId":"v-1","durationMs":2400},{"op":"set-bgm","volumeDb":-18,"ducking":true}]'
+
+# 3. 查看修订日志或一键撤回最近修改
+node ./bin/clipforge.mjs history ./dist-demo
+node ./bin/clipforge.mjs undo ./dist-demo --steps 1
+```
 
 ---
 
 ## 动态工作流预览
 
 <p align="center">
-  <img src="./docs/assets/workflow-demo.svg" alt="ClipForge v0.4 节拍卡点与多软件调度演示" width="100%" />
+  <img src="./docs/assets/workflow-demo.svg" alt="ClipForge 节拍卡点与多软件调度演示" width="100%" />
 </p>
 
 ---
@@ -164,7 +218,7 @@ npm run studio
 ```
 
 - **双模式创作区**：在「脚本/字幕创作」与「单目录全自动开剪」之间一键切换，支持拖拽导入 `.md` / `.txt` / `.srt`。
-- **交互式分镜与人物素材库**：可视化查看自动识别的人物特写、口播主镜、空镜与 SFX，支持 3 风格 3 秒钩子一键切换与分镜增删调序。
+- **交互式分镜、质检与蓝图导出**：可视化查看自动识别的人物特写、口播主镜、空镜与 SFX，内置实时质量体检分与一键保存 `.cfbp.json` 风格蓝图。
 - **实时多画幅预览器**：支持 `9:16` / `16:9` / `1:1` 实时预览、防遮挡安全区辅助线、运镜动效与倍速播放。
 - **一键调用外部剪辑软件**：可视化展示本机已就绪剪辑软件，点击即可直出 MP4、同步剪映草稿或导出达芬奇/Premiere 工程。
 
@@ -174,15 +228,21 @@ npm run studio
 
 | 命令 | 说明 |
 | :--- | :--- |
-| `clipforge auto <folder>` | 单目录全自动发现脚本 + 人物/空镜/BGM/SFX 素材，支持 `--beat-sync`/`--transcribe` 并调用外部软件 |
+| `clipforge auto <folder>` | 单目录全自动发现脚本 + 人物/空镜/BGM/SFX 素材，支持 `--blueprint`/`--beat-sync`/`--transcribe` 并调用外部软件 |
 | `clipforge watch <dir>` | 监听根目录，自动批量处理每一个拖入的新拍摄子目录 |
 | `clipforge transcribe <media>` | 调用本地 Whisper 或 OpenAI 兼容 API 将视频/音频自动听写为标准 SRT |
 | `clipforge build <source>` | 采集文章/脚本/SRT/URL，编排分镜并输出全生态工程文件 |
+| `clipforge patch <outDir>` | 带版本号校验的原子增量编辑（`trim`/`split`/`swap-asset`/`update-subtitle`/`set-bgm`/`set-theme`）并重同步全套 NLE |
+| `clipforge undo <outDir>` | 从 `.clipforge/history/` 一键撤回最近 N 次修改并重同步全部导出工程 |
+| `clipforge history <outDir>` | 查看项目目录的完整修订日志与回执历史 |
+| `clipforge diff <tlA> <tlB>` | 结构化对比两个 `timeline.json` 版本的差异 |
+| `clipforge blueprint <list\|extract>` | 查看内置风格蓝图，或从时间轴/参考视频提取可复用 `.cfbp.json` |
+| `clipforge inspect <outDir>` | 成片质量体检（0–100 评分）并可选生成 FFmpeg 关键帧验收图 `contact-sheet.png` |
 | `clipforge engines` | 自动探测本机已安装的剪辑软件与草稿箱路径 |
 | `clipforge ingest <source>` | 单独分析文本与素材的人物/景别标签 |
 | `clipforge studio` | 启动本地 Web Studio 工作台（默认端口 `4173`） |
 | `clipforge templates` | 列出 6 大爆款结构模板、画幅预设与动态字幕皮肤 |
-| `clipforge doctor` | 检查 Node.js、FFmpeg/FFprobe、本机剪辑软件与 AI 接口配置 |
+| `clipforge doctor` | 检查 Node.js、FFmpeg/FFprobe、Whisper、本机剪辑软件与 AI 接口配置 |
 
 <details>
 <summary><strong>接入 AI 大模型与 TTS 配音（支持 OpenAI / DeepSeek / 通义千问 / 本地 Ollama）</strong></summary>
@@ -210,8 +270,9 @@ node ./bin/clipforge.mjs auto ./my-shoot-folder --tts --engine ffmpeg --render
 - [x] BGM 音频节拍点检测与卡点切镜（`--beat-sync`）
 - [x] 本地 Whisper / Faster-Whisper / whisper.cpp 与 API 语音转字幕（`clipforge transcribe`）
 - [x] 批量文件夹监听无人值守自动出片（`clipforge watch`）
+- [x] 原生 AI Agent Skill（`SKILL.md` / `AGENTS.md`）、版本化时间轴补丁撤回、可复用风格蓝图（`.cfbp.json`）与成片质量体检（`clipforge inspect`）
 - [ ] 可选无版权空镜素材库与语义向量检索插件
-- [ ] OpenTimelineIO (OTIO) 导出器与社区模板市场
+- [ ] OpenTimelineIO (OTIO) 导出器与社区蓝图市场
 
 ---
 

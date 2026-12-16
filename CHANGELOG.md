@@ -2,6 +2,15 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
+## [0.5.0] - 2026-12-16
+
+### Added
+- **Native AI Agent Skill (`skills/clipforge/SKILL.md` & `AGENTS.md`)**: Ready-to-use agent workflow instructions enabling **OpenAI Codex CLI**, **Claude Code**, **Cursor**, and **Antigravity** to drive end-to-end footage discovery, rough cuts, quality inspection, surgical timeline edits, and multi-NLE export without plugins.
+- **Atomic Timeline Patch, Diff & Revision Rollback (`src/editor/patcher.mjs`)**: Added `clipforge patch`, `clipforge undo`, `clipforge history`, and `clipforge diff` on top of versioned `Timeline IR v1.3` (`revision` optimistic locking). Supports `trim`, `split`, `delete-clip`, `reorder-clips`, `swap-asset`, `update-subtitle`, `set-bgm`, and `set-theme` with structured receipts, `.clipforge/history/` snapshots, and automatic re-sync across FFmpeg, CapCut/Jianying, DaVinci Resolve (`FCPXML 1.10`), and Premiere Pro (`XMEML v5`).
+- **Reusable Style Blueprints (`.cfbp.json`, `src/blueprint/blueprint.mjs`)**: Added `clipforge blueprint list|extract` and `--blueprint <id|path>` ("edit once, reuse forever") to capture shot pacing, A/B-Roll ratios, motions, transitions, subtitle theme, and beat-sync rules from any timeline or reference video into a shareable JSON blueprint, plus 3 built-in styles (`viral-fast-cut`, `tech-explainer`, `podcast-highlight`).
+- **Quality Auditor & Visual Contact-Sheet Inspector (`src/inspect/inspector.mjs` & `clipforge inspect`)**: Scores timelines `0–100` (`A–D`) across opening hook punchiness, clip pacing, subtitle safe-zone overflow/overlaps, consecutive duplicate assets, timeline continuity, and BGM mix; optionally renders an FFmpeg `contact-sheet.png` keyframe grid for visual review.
+- **Web Studio v0.5 & Visual Template Gallery**: Added real-time quality score pill, one-click `.cfbp.json` blueprint export, REST endpoints (`/api/patch`, `/api/inspect`, `/api/blueprints`, `/api/blueprint/extract`), original 6-template visual gallery (`docs/assets/templates-gallery.svg`), and upgraded GitHub Actions CI to `actions/checkout@v7` & `actions/setup-node@v7`.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added
