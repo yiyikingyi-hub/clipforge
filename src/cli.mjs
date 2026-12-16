@@ -1,17 +1,24 @@
 /**
- * ClipForge CLI Orchestrator (v0.4.0)
+ * ClipForge CLI Orchestrator (v0.5.0)
  * Commands:
- *   clipforge auto <folder>      - Auto-discover script + person/B-roll/BGM/SFX, optional Whisper + beat-sync & invoke NLE
- *   clipforge watch <dir>        - Unattended batch folder watcher for automatic multi-video production
- *   clipforge transcribe <media> - Auto-transcribe talking-head video/audio to SRT via local Whisper or OpenAI API
- *   clipforge build <source>     - Full pipeline: ingest -> direct -> beat-sync timeline -> ASS/SRT -> all NLE formats
- *   clipforge ingest <source>    - Precision content & subject/media analysis
- *   clipforge engines            - Detect locally installed NLE editors & rendering engines
- *   clipforge studio             - Launch local minimalist Web Studio
- *   clipforge templates          - List built-in viral narrative templates, aspect presets & subtitle themes
- *   clipforge doctor             - Verify Node.js, FFmpeg/FFprobe, Whisper, NLE editors & AI API environment
+ *   clipforge auto <folder>         - Auto-discover script + person/B-roll/BGM/SFX, optional Whisper + beat-sync & invoke NLE
+ *   clipforge watch <dir>           - Unattended batch folder watcher for automatic multi-video production
+ *   clipforge transcribe <media>    - Auto-transcribe talking-head video/audio to SRT via local Whisper or OpenAI API
+ *   clipforge build <source>        - Full pipeline: ingest -> direct -> beat-sync timeline -> ASS/SRT -> all NLE formats
+ *   clipforge patch <outDir>        - Apply version-checked atomic timeline edits with receipts & resync all NLE exports
+ *   clipforge undo <outDir>         - Roll back the last N timeline patches and resync all NLE exports
+ *   clipforge history <outDir>      - Inspect revision journal & patch history for a project directory
+ *   clipforge diff <tlA> <tlB>      - Compare two timeline.json revisions structurally
+ *   clipforge blueprint <subcmd>    - List built-in blueprints or extract a reusable .cfbp.json from a project/video
+ *   clipforge inspect <outDir>      - Audit timeline quality (0-100) & optionally render FFmpeg contact-sheet.png
+ *   clipforge ingest <source>       - Precision content & subject/media analysis
+ *   clipforge engines               - Detect locally installed NLE editors & rendering engines
+ *   clipforge studio                - Launch local minimalist Web Studio
+ *   clipforge templates             - List built-in viral narrative templates, aspect presets & subtitle themes
+ *   clipforge doctor                - Verify Node.js, FFmpeg/FFprobe, Whisper, NLE editors & AI API environment
  */
 
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ingestFromSource } from './ingest/content-ingestor.mjs';
 import { indexMediaDirectory, probeBinary } from './ingest/media-indexer.mjs';
@@ -23,6 +30,20 @@ import { VIRAL_TEMPLATES, ASPECT_PRESETS } from './director/templates.mjs';
 import { resolveAiConfig, synthesizeVoiceover } from './director/llm-client.mjs';
 import { directStoryboard } from './director/script-director.mjs';
 import { buildTimeline } from './editor/timeline.mjs';
+import {
+  applyProjectPatch,
+  undoProjectPatch,
+  listProjectHistory,
+  diffTimelines
+} from './editor/patcher.mjs';
+import {
+  BUILTIN_BLUEPRINTS,
+  extractBlueprint,
+  loadBlueprint,
+  applyBlueprintToOptions,
+  applyBlueprintPacingToStoryboard
+} from './blueprint/blueprint.mjs';
+import { inspectProjectDir } from './inspect/inspector.mjs';
 import { SUBTITLE_THEMES } from './editor/subtitle-engine.mjs';
 import { executeFfmpegRender } from './exporter/ffmpeg-compiler.mjs';
 import { detectInstalledNles, invokeExternalNle } from './exporter/nle-bridge.mjs';
@@ -38,10 +59,6 @@ const c = {
   red: (s) => (USE_COLOR ? `\x1b[31m${s}\x1b[0m` : s)
 };
 
-/**
- * Simple zero-dependency argument parser.
- * @param {string[]} argv
- */
 export function parseArgs(argv) {
   const positionals = [];
   const flags = {};
@@ -82,27 +99,34 @@ export function parseArgs(argv) {
 
 function printHelp() {
   console.log(`
-${c.bold(c.gold('ClipForge'))} ${c.dim('v0.4.0')} — AI Subject Auto-Cut, Beat-Sync, Whisper & Multi-NLE Video Engine
+${c.bold(c.gold('ClipForge'))} ${c.dim('v0.5.0')} — AI Agent-Ready Video Engine: Auto-Cut, Patch/Undo, Blueprints, Quality Inspect & Multi-NLE Bridge
 
 ${c.bold('USAGE')}
   clipforge <command> [options]
 
 ${c.bold('COMMANDS')}
-  ${c.cyan('auto <folder>')}        Auto-discover script + person/B-roll/BGM/SFX, beat-sync & invoke external NLE
-  ${c.cyan('watch <dir>')}          Watch a root folder and auto-edit every new shoot subfolder automatically
-  ${c.cyan('transcribe <media>')}   Transcribe speech video/audio to timestamped SRT (local Whisper or API)
-  ${c.cyan('build <source>')}       Ingest brief/SRT/URL, direct storyboard, build timeline & export all NLE formats
-  ${c.cyan('ingest <source>')}      Analyze source content & comprehensive person/shot subject tags
-  ${c.cyan('engines')}              Detect installed external editing software (FFmpeg/Jianying/CapCut/Resolve/Premiere)
-  ${c.cyan('studio')}               Launch interactive local Web Studio (default: http://127.0.0.1:4173)
-  ${c.cyan('templates')}            List 6 viral templates, aspect presets, and dynamic ASS subtitle themes
-  ${c.cyan('doctor')}               Check Node.js, FFmpeg/FFprobe, Whisper, installed NLEs, and AI API config
+  ${c.cyan('auto <folder>')}            Auto-discover script + person/B-roll/BGM/SFX, beat-sync & invoke external NLE
+  ${c.cyan('watch <dir>')}              Watch a root folder and auto-edit every new shoot subfolder automatically
+  ${c.cyan('transcribe <media>')}       Transcribe speech video/audio to timestamped SRT (local Whisper or API)
+  ${c.cyan('build <source>')}           Ingest brief/SRT/URL, direct storyboard, build timeline & export all NLE formats
+  ${c.cyan('patch <outDir>')}           Apply version-checked incremental ops (trim/split/swap/subtitle/bgm/theme) & resync NLEs
+  ${c.cyan('undo <outDir>')}            Roll back the last N patches cleanly and resync all exported NLE files
+  ${c.cyan('history <outDir>')}         Inspect patch revision journal for a ClipForge project directory
+  ${c.cyan('diff <tlA> <tlB>')}         Show structural diff between two timeline.json files
+  ${c.cyan('blueprint <list|extract>')} List built-in styles or extract reusable .cfbp.json from a timeline/video
+  ${c.cyan('inspect <outDir>')}         Audit timeline quality (0-100 score) & optionally render contact-sheet.png
+  ${c.cyan('ingest <source>')}          Analyze source content & comprehensive person/shot subject tags
+  ${c.cyan('engines')}                  Detect installed external editing software (FFmpeg/Jianying/CapCut/Resolve/Premiere)
+  ${c.cyan('studio')}                   Launch interactive local Web Studio (default: http://127.0.0.1:4173)
+  ${c.cyan('templates')}                List 6 viral templates, aspect presets, blueprints & ASS subtitle themes
+  ${c.cyan('doctor')}                   Check Node.js, FFmpeg/FFprobe, Whisper, installed NLEs, and AI API config
 
 ${c.bold('OPTIONS (auto / watch / build)')}
   -o, --out <dir>          Output directory (default: ./clipforge-out)
   -t, --template <id>      hook-pain-solution | listicle-fast | story-twist | product-launch | podcast-clip | versus-breakdown
   -a, --aspect <ratio>     9:16 | 16:9 | 1:1 (default: 9:16)
   -e, --engine <name>      ffmpeg | jianying | capcut | resolve | premiere | shotcut | custom
+      --blueprint <id|fp>  Apply reusable .cfbp.json blueprint (or built-in: viral-fast-cut | tech-explainer | podcast-highlight)
       --theme <id>         cyber-gold | neon-impact | minimal-clean
       --assets <dir>       Local media directory (for build command)
       --beat-sync          Snap video cut points to detected BGM audio beats (or --bpm grid)
@@ -120,24 +144,19 @@ ${c.bold('OPTIONS (auto / watch / build)')}
       --json               Print structured JSON summary
 
 ${c.bold('EXAMPLES')}
-  clipforge auto ./my-shoot-folder --beat-sync --engine jianying --launch
-  clipforge watch ./incoming-shoots --out ./rendered --beat-sync --engine ffmpeg
-  clipforge transcribe ./talking-head.mp4 --language zh
-  clipforge engines
-  clipforge studio --port 4173
+  clipforge auto ./my-shoot-folder --blueprint viral-fast-cut --beat-sync --engine jianying --launch
+  clipforge inspect ./dist-demo --contact-sheet --json
+  clipforge patch ./dist-demo --expected-revision 1 --ops '[{"op":"trim","clipId":"v-1","durationMs":2400}]'
+  clipforge undo ./dist-demo --steps 1
+  clipforge blueprint extract ./dist-demo --out ./my-style.cfbp.json
 `);
 }
 
-/**
- * Run the CLI with an argv array (without node & script path).
- * @param {string[]} argv
- * @returns {Promise<number>}
- */
 export async function runCli(argv) {
   const { command, positionals, flags } = parseArgs(argv);
 
   if (flags.version || command === 'version') {
-    console.log('clipforge/0.4.0');
+    console.log('clipforge/0.5.0');
     return 0;
   }
 
@@ -205,7 +224,7 @@ export async function runCli(argv) {
       return 0;
     }
 
-    console.log(c.bold('\nClipForge Environment Doctor (v0.4.0)\n'));
+    console.log(c.bold('\nClipForge Environment Doctor (v0.5.0)\n'));
     console.log(`  Node.js   : ${c.green(process.version)}`);
     console.log(`  FFmpeg    : ${ffmpeg.available ? c.green(ffmpeg.version || ffmpeg.bin) : c.gold('Not in PATH (script & NLE project export still work)')}`);
     console.log(`  FFprobe   : ${ffprobe.available ? c.green(ffprobe.version || ffprobe.bin) : c.gold('Not in PATH (built-in header probe fallback active)')}`);
@@ -215,6 +234,177 @@ export async function runCli(argv) {
     console.log(`  NLE Apps  : ${detectedNames.length ? c.green(detectedNames.join(', ')) : c.gold('None detected locally (CapCut/FCPXML/Premiere export active)')}`);
     console.log('');
     return 0;
+  }
+
+  if (command === 'patch') {
+    const projectDir = positionals[0];
+    if (!projectDir) {
+      console.error(c.red('Error: missing project directory. Usage: clipforge patch <outDir> --ops <json> [--file patch.json] [--expected-revision N]'));
+      return 1;
+    }
+    let payload = null;
+    if (typeof flags.file === 'string') {
+      payload = JSON.parse(await fs.readFile(path.resolve(flags.file), 'utf8'));
+    } else if (typeof flags.ops === 'string') {
+      payload = { ops: JSON.parse(flags.ops) };
+    } else {
+      console.error(c.red('Error: provide --ops <json-array> or --file <patch.json>.'));
+      return 1;
+    }
+    const req = {
+      ...payload,
+      expectedRevision: flags['expected-revision'] !== undefined ? Number(flags['expected-revision']) : payload.expectedRevision,
+      actor: typeof flags.actor === 'string' ? flags.actor : (payload.actor || 'cli'),
+      reason: typeof flags.reason === 'string' ? flags.reason : (payload.reason || 'cli-patch')
+    };
+    const res = await applyProjectPatch(projectDir, req);
+    if (flags.json) {
+      console.log(JSON.stringify(res, null, 2));
+      return res.ok ? 0 : 1;
+    }
+    if (!res.ok) {
+      console.error(c.red(`\n✗ Patch rejected [${res.code}]: ${res.error}\n`));
+      return 1;
+    }
+    console.log(c.green(`\n✓ Patched ${res.projectDir}: rev ${res.receipt.baseRevision} -> ${res.receipt.nextRevision} (${res.receipt.appliedOps.length} op(s))`));
+    console.log(`  Duration Δ  : ${res.diff.durationDeltaMs >= 0 ? '+' : ''}${res.diff.durationDeltaMs}ms | Clips: ${res.diff.clipCountBefore} -> ${res.diff.clipCountAfter}`);
+    console.log(`  Synced NLEs : ${res.syncedFiles.join(', ')}\n`);
+    return 0;
+  }
+
+  if (command === 'undo') {
+    const projectDir = positionals[0];
+    if (!projectDir) {
+      console.error(c.red('Error: missing project directory. Usage: clipforge undo <outDir> [--steps 1]'));
+      return 1;
+    }
+    const steps = flags.steps ? Number(flags.steps) : 1;
+    const res = await undoProjectPatch(projectDir, steps);
+    if (flags.json) {
+      console.log(JSON.stringify(res, null, 2));
+      return res.ok ? 0 : 1;
+    }
+    if (!res.ok) {
+      console.error(c.gold(`\n! ${res.error}\n`));
+      return 1;
+    }
+    console.log(c.green(`\n↺ Rolled back ${res.rolledBackSteps} step(s) -> restored revision ${res.restoredRevision}`));
+    console.log(`  Synced NLEs : ${res.syncedFiles.join(', ')}\n`);
+    return 0;
+  }
+
+  if (command === 'history') {
+    const projectDir = positionals[0];
+    if (!projectDir) {
+      console.error(c.red('Error: missing project directory. Usage: clipforge history <outDir>'));
+      return 1;
+    }
+    const hist = await listProjectHistory(projectDir);
+    if (flags.json) {
+      console.log(JSON.stringify(hist, null, 2));
+      return 0;
+    }
+    console.log(c.bold(`\nRevision History (${hist.count} patch(es)) — ${hist.projectDir}\n`));
+    if (hist.count === 0) {
+      console.log(c.dim('  No patches recorded yet.\n'));
+      return 0;
+    }
+    for (const e of hist.entries) {
+      console.log(`  ${c.cyan(`rev ${e.baseRevision}->${e.nextRevision}`)}  ${c.dim(e.appliedAt)}  [${e.actor}] ${e.reason} (${e.appliedOps?.length || 0} ops)`);
+    }
+    console.log('');
+    return 0;
+  }
+
+  if (command === 'diff') {
+    const [pathA, pathB] = positionals;
+    if (!pathA || !pathB) {
+      console.error(c.red('Error: usage: clipforge diff <timelineA.json> <timelineB.json>'));
+      return 1;
+    }
+    const a = JSON.parse(await fs.readFile(path.resolve(pathA), 'utf8'));
+    const b = JSON.parse(await fs.readFile(path.resolve(pathB), 'utf8'));
+    const diff = diffTimelines(a, b);
+    if (flags.json) {
+      console.log(JSON.stringify(diff, null, 2));
+      return 0;
+    }
+    console.log(c.bold('\nTimeline Structural Diff:\n'));
+    console.log(`  Revision    : ${diff.baseRevision} -> ${diff.nextRevision}`);
+    console.log(`  Duration Δ  : ${diff.durationDeltaMs >= 0 ? '+' : ''}${diff.durationDeltaMs}ms`);
+    console.log(`  Clips       : ${diff.clipCountBefore} -> ${diff.clipCountAfter} (added: ${diff.addedClips.length}, removed: ${diff.removedClips.length}, modified: ${diff.modifiedClips.length})`);
+    console.log(`  Subtitles Δ : ${diff.subtitlesModified} cue(s) changed\n`);
+    return 0;
+  }
+
+  if (command === 'blueprint') {
+    const sub = positionals[0] || 'list';
+    if (sub === 'list') {
+      if (flags.json) {
+        console.log(JSON.stringify(BUILTIN_BLUEPRINTS, null, 2));
+        return 0;
+      }
+      console.log(c.bold('\nBuilt-in Reusable Blueprints (.cfbp.json):\n'));
+      for (const bp of Object.values(BUILTIN_BLUEPRINTS)) {
+        console.log(`  ${c.gold(bp.id.padEnd(20))} ${bp.nameZh} (${bp.aspect}, ${bp.subtitleTheme}, avg ${(bp.rhythm.avgClipDurationMs / 1000).toFixed(1)}s/cut)`);
+      }
+      console.log('');
+      return 0;
+    }
+    if (sub === 'extract') {
+      const target = positionals[1];
+      if (!target) {
+        console.error(c.red('Error: usage: clipforge blueprint extract <outDir|timeline.json|video.mp4> [--out style.cfbp.json]'));
+        return 1;
+      }
+      const bp = await extractBlueprint(target, {
+        id: typeof flags.id === 'string' ? flags.id : undefined,
+        name: typeof flags.name === 'string' ? flags.name : undefined
+      });
+      const outFile = path.resolve(typeof flags.out === 'string' ? flags.out : `${bp.id}.cfbp.json`);
+      await fs.writeFile(outFile, JSON.stringify(bp, null, 2), 'utf8');
+      if (flags.json) {
+        console.log(JSON.stringify({ outputPath: outFile, blueprint: bp }, null, 2));
+        return 0;
+      }
+      console.log(c.green(`\n✓ Extracted reusable blueprint -> ${outFile}`));
+      console.log(`  Style       : ${bp.name} (${bp.aspect}, ${bp.subtitleTheme}, avg ${(bp.rhythm.avgClipDurationMs / 1000).toFixed(2)}s/cut, beatSync=${bp.rhythm.beatSync})\n`);
+      return 0;
+    }
+    console.error(c.red(`Unknown blueprint subcommand "${sub}". Use "list" or "extract".`));
+    return 1;
+  }
+
+  if (command === 'inspect') {
+    const projectDir = positionals[0];
+    if (!projectDir) {
+      console.error(c.red('Error: missing project directory. Usage: clipforge inspect <outDir> [--contact-sheet] [--write-report]'));
+      return 1;
+    }
+    const report = await inspectProjectDir(projectDir, {
+      contactSheet: Boolean(flags['contact-sheet']),
+      writeReport: Boolean(flags['write-report'])
+    });
+    if (flags.json) {
+      console.log(JSON.stringify(report, null, 2));
+      return report.quality.passed ? 0 : 1;
+    }
+    const gradeColor = report.quality.grade === 'A' ? c.green : report.quality.grade === 'B' ? c.cyan : c.gold;
+    console.log(c.bold(`\n🔍 ClipForge Quality Inspection — ${report.projectDir}\n`));
+    console.log(`  Score       : ${gradeColor(`${report.quality.score}/100 (Grade ${report.quality.grade})`)} | Passed: ${report.quality.passed ? c.green('YES') : c.red('NO')}`);
+    console.log(`  Artifacts   : ${report.artifacts.present}/${report.artifacts.total} present`);
+    console.log(`  Metrics     : rev ${report.quality.metrics.revision} | ${report.quality.metrics.clipCount} clips | avg ${(report.quality.metrics.avgClipDurationMs / 1000).toFixed(2)}s/cut | ${report.quality.metrics.subtitleCount} subtitles`);
+    if (report.quality.issues.length > 0) {
+      console.log(c.bold('\n  Findings:'));
+      for (const iss of report.quality.issues) {
+        console.log(`    [${iss.severity.toUpperCase()}] ${iss.code}: ${iss.message}`);
+      }
+    }
+    if (report.contactSheet?.generated) {
+      console.log(`  ContactSheet: ${c.green(report.contactSheet.outputPath)} (${report.contactSheet.grid})`);
+    }
+    console.log('');
+    return report.quality.passed ? 0 : 1;
   }
 
   if (command === 'transcribe') {
@@ -328,10 +518,22 @@ export async function runCli(argv) {
       }
     }
 
-    const storyboard = await directStoryboard(discovered.brief, {
+    const bp = typeof flags.blueprint === 'string' ? await loadBlueprint(flags.blueprint) : null;
+    const autoOpts = applyBlueprintToOptions(bp, {
       template: typeof flags.template === 'string' ? flags.template : undefined,
-      forceOffline: Boolean(flags.offline)
+      aspect: typeof flags.aspect === 'string' ? flags.aspect : undefined,
+      subtitleTheme: typeof flags.theme === 'string' ? flags.theme : undefined,
+      beatSync: flags['beat-sync'] ? true : undefined,
+      bpm: flags.bpm ? Number(flags.bpm) : undefined
     });
+
+    const storyboard = applyBlueprintPacingToStoryboard(
+      await directStoryboard(discovered.brief, {
+        template: autoOpts.template,
+        forceOffline: Boolean(flags.offline)
+      }),
+      bp
+    );
 
     if (flags.tts) {
       const voiceDir = path.join(outDir, 'voiceover');
@@ -343,17 +545,18 @@ export async function runCli(argv) {
     }
 
     let beatAnalysis = null;
-    if (flags['beat-sync']) {
+    if (autoOpts.beatSync) {
       const bgm = discovered.mediaIndex.assets.find((a) => a.role === 'bgm') || null;
       beatAnalysis = await detectAudioBeats(bgm?.path || null, {
         durationSec: Math.max(storyboard.totalDurationSec + 5, 30),
-        fallbackBpm: flags.bpm ? Number(flags.bpm) : 120
+        fallbackBpm: autoOpts.bpm || 120
       });
     }
 
     const timeline = buildTimeline(storyboard, discovered.mediaIndex, {
-      aspect: typeof flags.aspect === 'string' ? flags.aspect : '9:16',
-      subtitleTheme: typeof flags.theme === 'string' ? flags.theme : 'cyber-gold',
+      aspect: autoOpts.aspect || '9:16',
+      subtitleTheme: autoOpts.subtitleTheme || 'cyber-gold',
+      bgmVolumeDb: autoOpts.bgmVolumeDb,
       beatAnalysis
     });
 
@@ -422,10 +625,22 @@ export async function runCli(argv) {
       : null;
     const media = mediaRaw ? await analyzeMediaSubjects(mediaRaw, { deepVideoProbe: Boolean(flags['deep-probe']) }) : null;
 
-    const storyboard = await directStoryboard(brief, {
+    const bp = typeof flags.blueprint === 'string' ? await loadBlueprint(flags.blueprint) : null;
+    const buildOpts = applyBlueprintToOptions(bp, {
       template: typeof flags.template === 'string' ? flags.template : undefined,
-      forceOffline: Boolean(flags.offline)
+      aspect: typeof flags.aspect === 'string' ? flags.aspect : undefined,
+      subtitleTheme: typeof flags.theme === 'string' ? flags.theme : undefined,
+      beatSync: flags['beat-sync'] ? true : undefined,
+      bpm: flags.bpm ? Number(flags.bpm) : undefined
     });
+
+    const storyboard = applyBlueprintPacingToStoryboard(
+      await directStoryboard(brief, {
+        template: buildOpts.template,
+        forceOffline: Boolean(flags.offline)
+      }),
+      bp
+    );
 
     if (flags.tts) {
       const voiceDir = path.join(outDir, 'voiceover');
@@ -437,17 +652,18 @@ export async function runCli(argv) {
     }
 
     let beatAnalysis = null;
-    if (flags['beat-sync']) {
+    if (buildOpts.beatSync) {
       const bgm = media?.assets?.find((a) => a.role === 'bgm') || null;
       beatAnalysis = await detectAudioBeats(bgm?.path || null, {
         durationSec: Math.max(storyboard.totalDurationSec + 5, 30),
-        fallbackBpm: flags.bpm ? Number(flags.bpm) : 120
+        fallbackBpm: buildOpts.bpm || 120
       });
     }
 
     const timeline = buildTimeline(storyboard, media, {
-      aspect: typeof flags.aspect === 'string' ? flags.aspect : '9:16',
-      subtitleTheme: typeof flags.theme === 'string' ? flags.theme : 'cyber-gold',
+      aspect: buildOpts.aspect || '9:16',
+      subtitleTheme: buildOpts.subtitleTheme || 'cyber-gold',
+      bgmVolumeDb: buildOpts.bgmVolumeDb,
       beatAnalysis
     });
 
@@ -502,7 +718,7 @@ export async function runCli(argv) {
     const port = flags.port ? Number(flags.port) : 4173;
     const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
     const studio = await createStudioServer({ host, port });
-    console.log(c.bold(`\n🎬 ClipForge Studio v0.4.0 running at ${c.cyan(studio.url)}`));
+    console.log(c.bold(`\n🎬 ClipForge Studio v0.5.0 running at ${c.cyan(studio.url)}`));
     console.log(c.dim('   Press Ctrl+C to stop the server.\n'));
     await new Promise(() => {});
     return 0;

@@ -28,6 +28,15 @@ import { compileFfmpegPlan } from '../exporter/ffmpeg-compiler.mjs';
 import { buildCapCutDraft, writeCapCutDraft } from '../exporter/capcut-exporter.mjs';
 import { buildFcpxml, buildPremiereXml, writeNleProjectFiles } from '../exporter/fcpxml-exporter.mjs';
 import { detectInstalledNles, invokeExternalNle } from '../exporter/nle-bridge.mjs';
+import { applyTimelinePatch } from '../editor/patcher.mjs';
+import {
+  BUILTIN_BLUEPRINTS,
+  extractBlueprintFromTimeline,
+  loadBlueprint,
+  applyBlueprintToOptions,
+  applyBlueprintPacingToStoryboard
+} from '../blueprint/blueprint.mjs';
+import { inspectTimelineQuality } from '../inspect/inspector.mjs';
 import { renderStudioHtml } from './ui.mjs';
 
 const gzipAsync = promisify(zlib.gzip);
@@ -154,10 +163,6 @@ async function sendJson(req, res, status, payload, startTime) {
   res.end(rawBuf);
 }
 
-/**
- * Build live preview snippets for all supported export formats.
- * @param {object} timeline
- */
 function buildLivePreviews(timeline) {
   const srt = generateSrt(timeline);
   const ass = generateAss(timeline);
@@ -180,11 +185,6 @@ function buildLivePreviews(timeline) {
   };
 }
 
-/**
- * Write a complete multi-NLE production export bundle to disk.
- * Includes: storyboard/timeline JSON, ASS/SRT, FFmpeg scripts, CapCut draft, FCPXML 1.10 & Premiere XML.
- * @param {{ brief?: object, storyboard: object, timeline: object, outDir: string }} params
- */
 export async function writeProjectBundle(params) {
   const absOut = path.resolve(params.outDir);
   await fs.mkdir(absOut, { recursive: true });
@@ -244,10 +244,6 @@ export async function writeProjectBundle(params) {
   };
 }
 
-/**
- * Create and start the ClipForge Studio HTTP server.
- * @param {{ host?: string, port?: number, exportBaseDir?: string }} [options]
- */
 export async function createStudioServer(options = {}) {
   const host = options.host || '127.0.0.1';
   const port = options.port ?? 4173;
@@ -300,7 +296,7 @@ export async function createStudioServer(options = {}) {
         const [ffmpeg, whisper] = await Promise.all([probeBinary('ffmpeg'), detectWhisperEngines()]);
         await sendJson(req, res, 200, {
           name: 'ClipForge Studio',
-          version: '0.4.0',
+          version: '0.5.0',
           ai: { enabled: aiCfg.enabled, model: aiCfg.model, baseUrl: aiCfg.baseUrl },
           ffmpeg,
           whisper
@@ -320,12 +316,70 @@ export async function createStudioServer(options = {}) {
           templates: VIRAL_TEMPLATES,
           aspects: ASPECT_PRESETS,
           subtitleThemes: SUBTITLE_THEMES,
+          blueprints: BUILTIN_BLUEPRINTS,
           samples: Object.values(samples).map((s) => ({
             id: s.id,
             label: s.label,
             category: s.category,
             recommendedTemplate: s.recommendedTemplate
           }))
+        }, startTime);
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/blueprints') {
+        await sendJson(req, res, 200, { blueprints: BUILTIN_BLUEPRINTS }, startTime);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/blueprint/extract') {
+        const body = await readJsonBody(req);
+        if (!body.timeline) {
+          await sendJson(req, res, 400, { error: 'timeline is required.' }, startTime);
+          return;
+        }
+        const blueprint = extractBlueprintFromTimeline(body.timeline, {
+          id: body.id,
+          name: body.name,
+          description: body.description
+        });
+        await sendJson(req, res, 200, { blueprint }, startTime);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/inspect') {
+        const body = await readJsonBody(req);
+        if (!body.timeline) {
+          await sendJson(req, res, 400, { error: 'timeline is required.' }, startTime);
+          return;
+        }
+        const quality = inspectTimelineQuality(body.timeline);
+        await sendJson(req, res, 200, { quality }, startTime);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/patch') {
+        const body = await readJsonBody(req);
+        if (!body.timeline || !Array.isArray(body.ops)) {
+          await sendJson(req, res, 400, { error: 'timeline and ops array are required.' }, startTime);
+          return;
+        }
+        const patched = applyTimelinePatch(body.timeline, {
+          expectedRevision: body.expectedRevision,
+          actor: body.actor || 'studio-user',
+          reason: body.reason || 'studio-patch',
+          ops: body.ops
+        });
+        if (!patched.ok) {
+          await sendJson(req, res, 409, patched, startTime);
+          return;
+        }
+        const previews = buildLivePreviews(patched.timeline);
+        const quality = inspectTimelineQuality(patched.timeline);
+        await sendJson(req, res, 200, {
+          ...patched,
+          previews,
+          quality
         }, startTime);
         return;
       }
@@ -347,23 +401,36 @@ export async function createStudioServer(options = {}) {
           detectSilence: Boolean(body.detectSilence),
           deepVideoProbe: Boolean(body.deepVideoProbe)
         });
-        const storyboard = await directStoryboard(discovered.brief, {
+        const bp = body.blueprint ? (typeof body.blueprint === 'string' ? await loadBlueprint(body.blueprint) : body.blueprint) : null;
+        const merged = applyBlueprintToOptions(bp, {
           template: body.template,
-          speechRate: body.speechRate ? Number(body.speechRate) : undefined,
-          forceOffline: Boolean(body.forceOffline)
+          aspect: body.aspect,
+          subtitleTheme: body.subtitleTheme,
+          beatSync: body.beatSync !== undefined ? Boolean(body.beatSync) : undefined,
+          bpm: body.bpm ? Number(body.bpm) : undefined
         });
-        const beatAnalysis = body.beatSync
+        const storyboard = applyBlueprintPacingToStoryboard(
+          await directStoryboard(discovered.brief, {
+            template: merged.template,
+            speechRate: body.speechRate ? Number(body.speechRate) : undefined,
+            forceOffline: Boolean(body.forceOffline)
+          }),
+          bp
+        );
+        const beatAnalysis = merged.beatSync
           ? await detectAudioBeats(discovered.mediaIndex.assets.find((a) => a.role === 'bgm')?.path || null, {
               durationSec: Math.max(storyboard.totalDurationSec + 5, 30),
-              fallbackBpm: body.bpm ? Number(body.bpm) : 120
+              fallbackBpm: merged.bpm || 120
             })
           : null;
         const timeline = buildTimeline(storyboard, discovered.mediaIndex, {
-          aspect: body.aspect || '9:16',
-          subtitleTheme: body.subtitleTheme || 'cyber-gold',
+          aspect: merged.aspect || '9:16',
+          subtitleTheme: merged.subtitleTheme || 'cyber-gold',
+          bgmVolumeDb: merged.bgmVolumeDb,
           beatAnalysis
         });
         const previews = buildLivePreviews(timeline);
+        const quality = inspectTimelineQuality(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
         await sendJson(req, res, 200, {
           workspaceDir: discovered.workspaceDir,
@@ -373,6 +440,7 @@ export async function createStudioServer(options = {}) {
           storyboard,
           timeline,
           previews,
+          quality,
           computeMs
         }, startTime);
         return;
@@ -386,25 +454,38 @@ export async function createStudioServer(options = {}) {
         });
         const mediaRaw = body.assetsDir ? await indexMediaDirectory(body.assetsDir) : null;
         const mediaIndex = mediaRaw ? await analyzeMediaSubjects(mediaRaw) : null;
-        const storyboard = await directStoryboard(brief, {
+        const bp = body.blueprint ? (typeof body.blueprint === 'string' ? await loadBlueprint(body.blueprint) : body.blueprint) : null;
+        const merged = applyBlueprintToOptions(bp, {
           template: body.template,
-          speechRate: body.speechRate ? Number(body.speechRate) : undefined,
-          forceOffline: Boolean(body.forceOffline)
+          aspect: body.aspect,
+          subtitleTheme: body.subtitleTheme,
+          beatSync: body.beatSync !== undefined ? Boolean(body.beatSync) : undefined,
+          bpm: body.bpm ? Number(body.bpm) : undefined
         });
-        const beatAnalysis = body.beatSync
+        const storyboard = applyBlueprintPacingToStoryboard(
+          await directStoryboard(brief, {
+            template: merged.template,
+            speechRate: body.speechRate ? Number(body.speechRate) : undefined,
+            forceOffline: Boolean(body.forceOffline)
+          }),
+          bp
+        );
+        const beatAnalysis = merged.beatSync
           ? await detectAudioBeats(mediaIndex?.assets?.find((a) => a.role === 'bgm')?.path || null, {
               durationSec: Math.max(storyboard.totalDurationSec + 5, 30),
-              fallbackBpm: body.bpm ? Number(body.bpm) : 120
+              fallbackBpm: merged.bpm || 120
             })
           : null;
         const timeline = buildTimeline(storyboard, mediaIndex, {
-          aspect: body.aspect || '9:16',
-          subtitleTheme: body.subtitleTheme || 'cyber-gold',
+          aspect: merged.aspect || '9:16',
+          subtitleTheme: merged.subtitleTheme || 'cyber-gold',
+          bgmVolumeDb: merged.bgmVolumeDb,
           beatAnalysis
         });
         const previews = buildLivePreviews(timeline);
+        const quality = inspectTimelineQuality(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
-        await sendJson(req, res, 200, { brief, mediaIndex, storyboard, timeline, previews, computeMs }, startTime);
+        await sendJson(req, res, 200, { brief, mediaIndex, storyboard, timeline, previews, quality, computeMs }, startTime);
         return;
       }
 
@@ -428,8 +509,9 @@ export async function createStudioServer(options = {}) {
           beatAnalysis
         });
         const previews = buildLivePreviews(timeline);
+        const quality = inspectTimelineQuality(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
-        await sendJson(req, res, 200, { storyboard, mediaIndex, timeline, previews, computeMs }, startTime);
+        await sendJson(req, res, 200, { storyboard, mediaIndex, timeline, previews, quality, computeMs }, startTime);
         return;
       }
 

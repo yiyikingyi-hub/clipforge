@@ -206,8 +206,9 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
     : [];
 
   return {
-    version: '1.2.0',
-    generator: 'ClipForge/0.4.0',
+    version: '1.3.0',
+    revision: 1,
+    generator: 'ClipForge/0.5.0',
     projectTitle: storyboard.title,
     language: storyboard.language || 'zh',
     templateId: storyboard.templateId,

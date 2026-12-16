@@ -1,7 +1,7 @@
 {
   "name": "clipforge",
-  "version": "0.4.0",
-  "description": "Open-source AI viral short-video engine: precision content & media ingest, viral script director, smart timeline & ASS dynamic subtitles, FFmpeg render pipeline, CapCut/Jianying draft export, and local Web Studio.",
+  "version": "0.5.0",
+  "description": "Zero-dependency AI video editing & multi-NLE orchestration engine with native Codex/Agent Skill, atomic timeline patch/undo, reusable Blueprints (.cfbp.json), quality auditing, BGM beat-sync, Whisper SRT, and CapCut/DaVinci/Premiere/FFmpeg export.",
   "type": "module",
   "main": "./src/index.mjs",
   "types": "./types/index.d.ts",
@@ -17,8 +17,10 @@
   "files": [
     "bin/",
     "src/",
+    "skills/",
     "types/",
     "examples/",
+    "AGENTS.md",
     "README.md",
     "README.zh-CN.md",
     "LICENSE",
@@ -44,6 +46,8 @@
     "timeline",
     "cli",
     "studio",
+    "agent-skill",
+    "codex",
     "zero-dependency"
   ],
   "author": "Yiyi <https://github.com/yiyikingyi-hub>",

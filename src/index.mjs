@@ -1,5 +1,5 @@
 /**
- * ClipForge — Open-source AI viral short-video engine (v0.4.0).
+ * ClipForge — Open-source AI viral short-video engine (v0.5.0).
  * Public programmatic API entry point.
  */
 
@@ -102,5 +102,32 @@ export {
   resolveCustomArgs,
   invokeExternalNle
 } from './exporter/nle-bridge.mjs';
+
+export {
+  applyTimelinePatch,
+  diffTimelines,
+  resyncProjectExports,
+  applyProjectPatch,
+  listProjectHistory,
+  undoProjectPatch
+} from './editor/patcher.mjs';
+
+export {
+  BLUEPRINT_SCHEMA_VERSION,
+  BUILTIN_BLUEPRINTS,
+  extractBlueprintFromTimeline,
+  extractBlueprintFromVideo,
+  extractBlueprint,
+  validateBlueprint,
+  loadBlueprint,
+  applyBlueprintToOptions,
+  applyBlueprintPacingToStoryboard
+} from './blueprint/blueprint.mjs';
+
+export {
+  inspectTimelineQuality,
+  generateContactSheet,
+  inspectProjectDir
+} from './inspect/inspector.mjs';
 
 export { createStudioServer, writeProjectBundle } from './studio/server.mjs';
