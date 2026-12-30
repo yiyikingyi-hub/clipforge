@@ -4,12 +4,13 @@
  * with subject/shot-size metadata that feeds FFmpeg, ASS/SRT, CapCut, FCPXML, Premiere XML, and Web Studio.
  */
 
+import { cueBoundaries, readingLength, splitLongClause } from './subtitle-timing.mjs';
 import { getAspectPreset } from '../director/templates.mjs';
 import { matchAssetsToStoryboard } from './matcher.mjs';
 import { snapMsToNearestBeat } from '../ingest/beat-detector.mjs';
 
 /**
- * Split a scene's spoken narration into punchy, short-form subtitle chunks (1.2s - 2.8s each).
+ * Split a scene's spoken narration into punchy, short-form subtitle chunks.
  * @param {string} narration
  * @param {'zh' | 'en'} lang
  * @returns {string[]}
@@ -39,16 +40,10 @@ export function chunkNarrationForSubtitles(narration, lang = 'zh') {
       buffer = clause;
     }
 
-    while (buffer.length > maxChars + 4) {
-      if (lang === 'en') {
-        const cutAt = buffer.lastIndexOf(' ', maxChars);
-        const idx = cutAt > 8 ? cutAt : maxChars;
-        chunks.push(buffer.slice(0, idx).trim());
-        buffer = buffer.slice(idx).trim();
-      } else {
-        chunks.push(buffer.slice(0, maxChars));
-        buffer = buffer.slice(maxChars);
-      }
+    if (buffer.length > maxChars + 4) {
+      const parts = splitLongClause(buffer, maxChars, lang);
+      buffer = parts.pop();
+      for (const part of parts) chunks.push(part);
     }
   }
 
@@ -161,29 +156,20 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
     });
 
     const subChunks = chunkNarrationForSubtitles(scene.narration, storyboard.language || 'zh');
-    const totalWeight = subChunks.reduce((acc, c) => acc + Math.max(c.length, 3), 0) || 1;
-    let subCursor = startMs;
+    const boundaries = cueBoundaries(subChunks.map((text) => Math.max(3, readingLength(text))), startMs, endMs);
 
     for (let i = 0; i < subChunks.length; i++) {
       const text = subChunks[i];
-      const weight = Math.max(text.length, 3);
-      const cueDur = i === subChunks.length - 1
-        ? endMs - subCursor
-        : Math.max(600, Math.round((weight / totalWeight) * durationMs));
-      const cueEnd = Math.min(endMs, subCursor + cueDur);
-
       subtitleTrack.push({
         id: `sub-${subtitleTrack.length + 1}`,
         sceneId: scene.id,
-        startMs: subCursor,
-        endMs: Math.max(subCursor + 400, cueEnd),
+        startMs: i === 0 ? startMs : boundaries[i - 1],
+        endMs: boundaries[i],
         text,
         highlightWords: (scene.highlightWords || []).filter((w) =>
           text.toLowerCase().includes(String(w).toLowerCase())
         )
       });
-
-      subCursor = cueEnd;
     }
 
     cursorMs = endMs;

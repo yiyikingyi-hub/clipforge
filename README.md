@@ -105,6 +105,19 @@ node ./bin/clipforge.mjs history ./dist-demo
 node ./bin/clipforge.mjs undo ./dist-demo --steps 1
 ```
 
+### Subtitle timing and readability
+
+`inspect --json` lists fast cues by ID, start time and visible characters per second in
+`quality.metrics.subtitleReadability`. The advisory limits are 9 for Chinese and 20 for other languages, excluding whitespace. Speed alone does not lower the grade. Invalid or out-of-project times fail inspection.
+
+Redistribute existing cues by text length without changing the video or subtitle text. This replaces manual timing within the selection. Omit `sceneId` for the entire project. Use the current revision and a scene ID from `timeline.json`.
+
+```bash
+node ./bin/clipforge.mjs inspect ./dist-demo --json
+node ./bin/clipforge.mjs patch ./dist-demo --expected-revision 1 --ops '[{"op":"retime-subtitles","sceneId":"scene-1"}]'
+node ./bin/clipforge.mjs undo ./dist-demo --steps 1
+```
+
 ---
 
 ## Live Workflow Preview

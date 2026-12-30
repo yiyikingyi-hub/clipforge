@@ -1517,8 +1517,10 @@ export function renderStudioHtml() {
     $('pill-quality').addEventListener('click', () => {
       if (!state.quality) return showToast('请先生成时间轴');
       const q = state.quality;
+      const reading = q.metrics?.subtitleReadability;
+      const speed = reading ? '字幕峰值 ' + reading.peakCps + ' 字/秒，' + reading.fastSubtitles.length + ' 条偏快。\\n' : '';
       const detail = q.issues.length ? q.issues.map((i) => '[' + i.severity.toUpperCase() + '] ' + i.message).join('\\n') : '所有节奏、字幕与音轨检测全部通过！';
-      showToast('质量体检 ' + q.score + '/100 (Grade ' + q.grade + ')\\n' + detail);
+      showToast('质量体检 ' + q.score + '/100 (Grade ' + q.grade + ')\\n' + speed + detail);
     });
     $('btn-export-top').addEventListener('click', exportBundle);
     $('btn-rebuild').addEventListener('click', () => { syncEditsFromDom(); rebuildFromState(); });

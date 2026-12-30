@@ -105,6 +105,18 @@ node ./bin/clipforge.mjs history ./dist-demo
 node ./bin/clipforge.mjs undo ./dist-demo --steps 1
 ```
 
+### 字幕重排与阅读速度检查
+
+用 `inspect --json` 查看 `quality.metrics.subtitleReadability`，可按字幕 ID、开始时间和每秒可见字符数定位偏快的字幕。中文超过每秒 9 字、其他语言超过每秒 20 个字符会提示，不计空白字符。速度提示不扣分，时间无效或超出项目范围会导致质检不通过。
+
+以下操作按文本长度重新分配字幕时间，保留画面和字幕原文，会覆盖所选范围内的手动计时。请使用 `timeline.json` 中的当前版本号和分镜 ID。省略 `sceneId` 可处理整个项目。
+
+```bash
+node ./bin/clipforge.mjs inspect ./dist-demo --json
+node ./bin/clipforge.mjs patch ./dist-demo --expected-revision 1 --ops '[{"op":"retime-subtitles","sceneId":"scene-1"}]'
+node ./bin/clipforge.mjs undo ./dist-demo --steps 1
+```
+
 ---
 
 ## 动态工作流预览

@@ -394,6 +394,8 @@ export async function runCli(argv) {
     console.log(`  Score       : ${gradeColor(`${report.quality.score}/100 (Grade ${report.quality.grade})`)} | Passed: ${report.quality.passed ? c.green('YES') : c.red('NO')}`);
     console.log(`  Artifacts   : ${report.artifacts.present}/${report.artifacts.total} present`);
     console.log(`  Metrics     : rev ${report.quality.metrics.revision} | ${report.quality.metrics.clipCount} clips | avg ${(report.quality.metrics.avgClipDurationMs / 1000).toFixed(2)}s/cut | ${report.quality.metrics.subtitleCount} subtitles`);
+    const reading = report.quality.metrics.subtitleReadability;
+    console.log(`  Reading     : peak ${reading.peakCps} chars/s | ${reading.fastSubtitles.length} over ${reading.maxCps} chars/s`);
     if (report.quality.issues.length > 0) {
       console.log(c.bold('\n  Findings:'));
       for (const iss of report.quality.issues) {
