@@ -114,53 +114,49 @@ function computeClipWindow(asset, scene, useIndex) {
     return { inSec: 0, outSec: targetDur };
   }
 
-  const totalDur = Math.max(asset.duration || targetDur, targetDur);
-
-  // Skip leading black frame if detected
-  let safeFloor = 0;
-  const blackFrames = asset.visualEvents?.blackFrames || [];
-  if (blackFrames.length > 0 && blackFrames[0].startSec <= 0.15) {
-    safeFloor = Math.min(totalDur - 1, blackFrames[0].endSec + 0.05);
+  const totalDur = asset.duration > 0 ? asset.duration : targetDur;
+  const black = (asset.visualEvents?.blackFrames || [])
+    .filter((b) => b.endSec > b.startSec && b.endSec > 0 && b.startSec < totalDur)
+    .sort((a, b) => a.startSec - b.startSec);
+  const ranges = [];
+  let cursor = 0;
+  for (const b of black) {
+    if (b.startSec > cursor) ranges.push([cursor, b.startSec]);
+    cursor = Math.max(cursor, b.endSec);
   }
+  if (cursor < totalDur) ranges.push([cursor, totalDur]);
+  // Completely black footage has no alternative slice. Keep the source bounds valid.
+  if (!ranges.length) ranges.push([0, totalDur]);
 
-  // 1. Respect timestamped SRT segments
-  if (
-    scene.sourceRef &&
-    typeof scene.sourceRef.startSec === 'number' &&
-    scene.sourceRef.startSec < totalDur - 0.5
-  ) {
-    const inSec = Number(Math.max(safeFloor, scene.sourceRef.startSec).toFixed(3));
-    const outSec = Number(Math.min(totalDur, inSec + targetDur).toFixed(3));
-    return { inSec, outSec };
-  }
-
-  // 2. Use active non-silent segments when available
-  if (Array.isArray(asset.activeSegments) && asset.activeSegments.length > 0) {
-    const seg = asset.activeSegments[useIndex % asset.activeSegments.length];
-    const inSec = Number(Math.max(safeFloor, seg.startSec).toFixed(3));
-    const outSec = Number(Math.min(seg.endSec, inSec + targetDur).toFixed(3));
-    if (outSec - inSec >= 1.0) {
-      return { inSec, outSec };
-    }
-  }
-
-  // 3. Align to detected FFmpeg scene cuts when available
+  const windowAt = (start, end) => ({
+    inSec: Number(start.toFixed(3)),
+    outSec: Number(Math.min(end, start + targetDur).toFixed(3))
+  });
+  const segments = asset.activeSegments || [];
   const cuts = asset.visualEvents?.sceneCutsSec || [];
-  if (cuts.length > 0) {
-    const cutStart = cuts[useIndex % cuts.length];
-    if (cutStart + targetDur <= totalDur) {
-      return { inSec: Number(cutStart.toFixed(3)), outSec: Number((cutStart + targetDur).toFixed(3)) };
-    }
+  const speech = segments.length ? segments[useIndex % segments.length] : null;
+  const preferred = [
+    scene.sourceRef?.startSec,
+    speech && speech.endSec - speech.startSec >= targetDur ? speech.startSec : null,
+    cuts.length ? cuts[useIndex % cuts.length] : null
+  ];
+  // Keep the original timestamp, speech or cut when the full shot fits.
+  for (const start of preferred) {
+    if (!Number.isFinite(start)) continue;
+    const fit = ranges.find(([lo, hi]) => lo <= start && start + targetDur <= hi);
+    if (fit) return windowAt(start, fit[1]);
   }
 
-  // 4. Spread slices across longer B-roll footage
-  const maxStart = Math.max(safeFloor, totalDur - targetDur);
-  const span = Math.max(0, maxStart - safeFloor);
-  const offset = span > 0 ? Math.min(maxStart, safeFloor + ((useIndex * targetDur) % (span + 0.01))) : safeFloor;
-  return {
-    inSec: Number(offset.toFixed(3)),
-    outSec: Number(Math.min(totalDur, offset + targetDur).toFixed(3))
-  };
+  const usable = ranges.filter(([lo, hi]) => hi - lo >= targetDur);
+  if (!usable.length) {
+    // The renderer holds the last clean frame for the remaining scene duration.
+    const [lo, hi] = ranges.reduce((a, b) => b[1] - b[0] > a[1] - a[0] ? b : a);
+    return windowAt(lo, hi);
+  }
+  const [lo, hi] = usable[useIndex % usable.length];
+  const span = hi - lo - targetDur;
+  const offset = Math.floor(useIndex / usable.length) * targetDur;
+  return windowAt(lo + Math.min(span, offset % (span + 0.01)), hi);
 }
 
 /**

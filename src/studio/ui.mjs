@@ -307,6 +307,11 @@ export function renderStudioHtml() {
       display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
       border: 1px solid rgba(255,255,255,0.12); transition: filter 0.12s;
     }
+    .tl-clip.v { cursor: pointer; text-align: left; }
+    .tl-clip.v[aria-pressed="true"], .tl-clip.v:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
+    .tl-edit:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; }
+    .tl-edit input { width: 78px; padding: 4px 6px; }
+    .tl-edit output { color: var(--muted); font-family: var(--mono); }
     .tl-clip:hover { filter: brightness(1.22); }
     .tl-clip.v { background: rgba(96, 165, 250, 0.25); color: #dbeafe; }
     .tl-clip.vo { background: rgba(161, 161, 170, 0.2); color: #e4e4e7; }
@@ -647,6 +652,13 @@ export function renderStudioHtml() {
           <div id="timeline-box" class="tl-wrap">
             <div style="color:var(--muted);font-size:12px">等待生成多轨时间轴...</div>
           </div>
+          <form id="tl-edit" class="tl-edit" hidden>
+            <strong id="tl-shot"></strong>
+            <label for="tl-duration">目标时长（秒）</label>
+            <input id="tl-duration" type="number" min="1.2" max="20" step="0.001" required />
+            <button id="tl-apply" class="btn btn-sm" type="submit">应用时长</button>
+            <output id="tl-range"></output>
+          </form>
         </div>
       </div>
 
@@ -1239,7 +1251,21 @@ export function renderStudioHtml() {
           renderStageAt(Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * totalMs);
         });
         (items || []).forEach((it) => {
-          const blk = document.createElement('div');
+          const blk = document.createElement(cls === 'v' ? 'button' : 'div');
+          if (cls === 'v') {
+            blk.type = 'button';
+            blk.dataset.shot = it.sceneId;
+            blk.setAttribute('aria-pressed', 'false');
+            blk.setAttribute('aria-label', '编辑镜头 ' + it.sceneId + ' 的时长');
+            blk.addEventListener('click', (event) => {
+              stopPlayback();
+              selectShot(it);
+              if (!event.detail) {
+                event.stopPropagation();
+                renderStageAt(it.startMs);
+              }
+            });
+          }
           blk.className = 'tl-clip ' + cls;
           const endVal = it.endMs !== undefined ? it.endMs : (it.startMs + (it.durationMs || 800));
           blk.style.left = ((it.startMs / totalMs) * 100).toFixed(2) + '%';
@@ -1259,6 +1285,7 @@ export function renderStudioHtml() {
         tlFrag.appendChild(mkLane('SFX', timeline.tracks.sfx, 'sfx', (x) => x.relativePath || x.trigger || 'SFX'));
       }
       tlFrag.appendChild(mkLane('BGM', timeline.tracks.bgm, 'bgm', (x) => x.relativePath || 'BGM Ducking'));
+      $('tl-edit').hidden = true;
       $('timeline-box').innerHTML = '';
       $('timeline-box').appendChild(tlFrag);
 
@@ -1380,6 +1407,45 @@ export function renderStudioHtml() {
         $('btn-plan').disabled = false;
       }
     }
+
+    function selectShot(clip) {
+      const index = state.storyboard.scenes.findIndex((scene) => scene.id === clip.sceneId);
+      if (index < 0) return;
+      const form = $('tl-edit');
+      form.hidden = false;
+      form.dataset.index = String(index);
+      $('tl-shot').textContent = '镜头 ' + (index + 1);
+      $('tl-duration').value = document.querySelector('[data-dur="' + index + '"]').value;
+      $('tl-range').textContent = (clip.startMs / 1000).toFixed(2) + '–' +
+        (clip.endMs / 1000).toFixed(2) + 's' + (clip.beatSnapped ? ' · 已对齐节拍' : '');
+      document.querySelectorAll('[data-shot]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.shot === String(clip.sceneId)));
+      });
+    }
+
+    $('tl-edit').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if ($('tl-apply').disabled) return;
+      const index = Number($('tl-edit').dataset.index);
+      syncEditsFromDom();
+      const scene = state.storyboard.scenes[index];
+      const previous = scene.estimatedDurationSec;
+      scene.estimatedDurationSec = $('tl-duration').valueAsNumber;
+      $('tl-apply').disabled = true;
+      try {
+        await rebuildFromState('已调整镜头时长并同步字幕');
+        const clip = state.timeline.tracks.video.find((item) => item.sceneId === scene.id);
+        if (clip) {
+          selectShot(clip);
+          renderStageAt(clip.startMs);
+        }
+      } catch (error) {
+        scene.estimatedDurationSec = previous;
+        showToast('调整失败：' + error.message);
+      } finally {
+        $('tl-apply').disabled = false;
+      }
+    });
 
     async function rebuildFromState(msg) {
       if (!state.storyboard) return;

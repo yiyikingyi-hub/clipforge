@@ -223,6 +223,12 @@ node ./bin/clipforge.mjs auto ./my-shoot-folder \
 
 ## Web Studio
 
+Select a VIDEO clip with a click or the keyboard, enter a target duration (1.2–20 seconds) and apply it. Studio rebuilds the tracks and returns to the selected shot. Beat sync can move the final cut.
+
+- Use `build --assets <dir> --deep-probe` with FFmpeg to detect black intervals. The matcher prefers uninterrupted footage. If no clean interval is long enough, FFmpeg holds the last frame of the longest clean interval. An entirely black source has no clean fallback within that file.
+- FFmpeg lowers background music during voice clips with an actual `audioPath` when BGM ducking is enabled. Text alone does not trigger ducking. Use the `set-bgm` patch with `ducking: false` to disable it.
+- Repeated indexing in the same process shares up to 2,000 metadata probes. Check `summary.cacheHits` and `summary.cacheMisses` on the media index. Separate CLI processes start cold.
+
 Launch the built-in local Web Studio:
 
 ```bash

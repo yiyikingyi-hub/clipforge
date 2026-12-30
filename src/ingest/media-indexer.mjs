@@ -19,6 +19,20 @@ const AUDIO_EXTS = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac']);
 
 const BINARY_PROBE_CACHE = new Map();
 const FILE_META_CACHE = new Map();
+const META_LIMIT = 2000;
+
+// Share in-flight probes across concurrent Studio requests. Map order tracks recency.
+function cachedProbe(key, load) {
+  const hit = FILE_META_CACHE.get(key);
+  if (hit) FILE_META_CACHE.delete(key);
+  const pending = hit || load().catch((err) => {
+    if (FILE_META_CACHE.get(key) === pending) FILE_META_CACHE.delete(key);
+    throw err;
+  });
+  FILE_META_CACHE.set(key, pending);
+  if (FILE_META_CACHE.size > META_LIMIT) FILE_META_CACHE.delete(FILE_META_CACHE.keys().next().value);
+  return pending;
+}
 
 /**
  * Probe whether a binary (ffmpeg/ffprobe) is executable (cached per process).
@@ -320,6 +334,7 @@ export async function indexMediaDirectory(assetsDir, options = {}) {
 
   const concurrency = Math.max(1, Math.min(12, options.concurrency || 6));
 
+  let cacheHits = 0;
   const processed = await mapWithConcurrency(files, concurrency, async (filePath) => {
     const ext = path.extname(filePath).toLowerCase();
     const kind = VIDEO_EXTS.has(ext) ? 'video' : IMAGE_EXTS.has(ext) ? 'image' : 'audio';
@@ -329,11 +344,13 @@ export async function indexMediaDirectory(assetsDir, options = {}) {
     const extraTags = sidecarTags[relPath] || sidecarTags[path.basename(filePath)] || [];
     const tags = [...new Set([...baseTags, ...extraTags.map((t) => String(t).toLowerCase())])];
 
-    const cacheKey = `${filePath}|${stat.size}|${stat.mtimeMs}|${Boolean(options.detectSilence)}`;
-    let meta = FILE_META_CACHE.get(cacheKey);
-
-    if (!meta) {
-      meta = {
+    const cacheKey = JSON.stringify([
+      filePath, stat.size, stat.mtimeMs, stat.ctimeMs, Boolean(options.detectSilence),
+      ffprobeInfo.bin, ffprobeInfo.version, ffmpegInfo.bin, ffmpegInfo.version
+    ]);
+    if (FILE_META_CACHE.has(cacheKey)) cacheHits++;
+    const meta = await cachedProbe(cacheKey, async () => {
+      let meta = {
         probed: false,
         duration: kind === 'image' ? 4.0 : 8.0,
         width: null,
@@ -366,10 +383,8 @@ export async function indexMediaDirectory(assetsDir, options = {}) {
         const silences = await detectSilenceSegments(filePath, ffmpegInfo.bin);
         meta.activeSegments = computeActiveSegments(meta.duration, silences);
       }
-
-      if (FILE_META_CACHE.size > 2000) FILE_META_CACHE.clear();
-      FILE_META_CACHE.set(cacheKey, meta);
-    }
+      return meta;
+    });
 
     let orientation = 'unknown';
     if (meta.width && meta.height) {
@@ -395,7 +410,7 @@ export async function indexMediaDirectory(assetsDir, options = {}) {
       codec: meta.codec,
       hasAudio: meta.hasAudio,
       probed: meta.probed,
-      activeSegments: meta.activeSegments || [],
+      activeSegments: meta.activeSegments.map((segment) => ({ ...segment })),
       tags
     };
   });
@@ -412,6 +427,8 @@ export async function indexMediaDirectory(assetsDir, options = {}) {
       videos: assets.filter((a) => a.kind === 'video').length,
       images: assets.filter((a) => a.kind === 'image').length,
       audios: assets.filter((a) => a.kind === 'audio').length,
+      cacheHits,
+      cacheMisses: assets.length - cacheHits,
       indexMs
     }
   };

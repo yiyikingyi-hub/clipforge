@@ -72,6 +72,9 @@ export interface MediaIndex {
     videos: number;
     images: number;
     audios: number;
+    indexMs?: number;
+    cacheHits?: number;
+    cacheMisses?: number;
   };
 }
 
@@ -171,7 +174,7 @@ export function ingestFromSource(sourcePathOrUrl: string): Promise<ContentBrief>
 
 export function indexMediaDirectory(
   assetsDir: string,
-  options?: { detectSilence?: boolean; customTags?: Record<string, string[]> }
+  options?: { detectSilence?: boolean; concurrency?: number; customTags?: Record<string, string[]> }
 ): Promise<MediaIndex>;
 
 export function directStoryboard(

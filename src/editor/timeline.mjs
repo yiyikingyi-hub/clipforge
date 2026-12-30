@@ -60,23 +60,13 @@ export function chunkNarrationForSubtitles(narration, lang = 'zh') {
  */
 export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
   const aspectPreset = getAspectPreset(options.aspect || '9:16');
-  const matchResult = matchAssetsToStoryboard(storyboard, mediaIndex, { aspect: aspectPreset.id });
-  const assignmentByScene = new Map(matchResult.assignments.map((a) => [a.sceneId, a]));
-
-  const videoTrack = [];
-  const subtitleTrack = [];
-  const overlayTrack = [];
-  const voiceTrack = [];
-  const sfxTrack = [];
-
   let cursorMs = 0;
-  const sfxPool = matchResult.sfxAssets || [];
   const beatAnalysis = options.beatAnalysis || null;
   const beatsMs = Array.isArray(beatAnalysis?.beatsMs) ? beatAnalysis.beatsMs : [];
   let snappedCuts = 0;
 
-  for (let sIdx = 0; sIdx < (storyboard.scenes || []).length; sIdx++) {
-    const scene = storyboard.scenes[sIdx];
+  // Resolve beat-snapped durations before choosing source windows.
+  const scenes = (storyboard.scenes || []).map((scene) => {
     const baseDurationMs = Math.max(1200, Math.round((scene.estimatedDurationSec || 3.5) * 1000));
     const startMs = cursorMs;
     let endMs = startMs + baseDurationMs;
@@ -92,6 +82,21 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
     }
 
     const durationMs = Math.max(1200, endMs - startMs);
+    cursorMs = endMs;
+    return { ...scene, startMs, endMs, durationMs, beatSnapped, estimatedDurationSec: durationMs / 1000 };
+  });
+  const matchResult = matchAssetsToStoryboard({ scenes }, mediaIndex, { aspect: aspectPreset.id });
+  const assignmentByScene = new Map(matchResult.assignments.map((a) => [a.sceneId, a]));
+
+  const videoTrack = [];
+  const subtitleTrack = [];
+  const overlayTrack = [];
+  const voiceTrack = [];
+  const sfxTrack = [];
+  const sfxPool = matchResult.sfxAssets || [];
+
+  for (const [sIdx, scene] of scenes.entries()) {
+    const { startMs, endMs, durationMs, beatSnapped } = scene;
     const assigned = assignmentByScene.get(scene.id);
 
     videoTrack.push({
@@ -171,8 +176,6 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
         )
       });
     }
-
-    cursorMs = endMs;
   }
 
   const bgmTrack = matchResult.bgmAsset
