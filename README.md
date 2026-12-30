@@ -36,13 +36,23 @@
 
 ---
 
+## Try a first edit
+
+With Node.js 20 or newer, run `npm run studio` from this checkout and open the printed URL. Choose **一键体验** to build a sample timeline offline. No API key or footage is required. Missing visuals use motion cards. MP4 rendering requires FFmpeg.
+
+1. Select a VIDEO clip to adjust its duration or edit the narration in the storyboard.
+2. Choose **另存草稿** to start autosaving this project in your browser. Return to the same address and port, select the draft and click **打开**.
+3. Choose **导出全套工程** for subtitles and editable projects. If you changed the source script, choose **开始智能剪辑** to generate a new storyboard.
+
+Drafts contain script text, storyboard edits, settings and local media paths. Opening one reindexes the media and rebuilds the timeline. Clearing site data removes drafts. Export important work separately and delete drafts on shared devices.
+
 ## Why ClipForge?
 
 Most automated video tools force you into **multi-GB Python/CUDA stacks**, output **flat slideshows**, and lock you into **uneditable black-box MP4s**.
 
 **ClipForge** is built on pure Node.js (`0` runtime dependencies): drop a folder of raw footage and notes, and get a retention-structured **5-track timeline** ready for **FFmpeg**, **CapCut / Jianying**, **DaVinci Resolve**, **Final Cut Pro**, or **Adobe Premiere Pro**.
 
-| Feature | Typical AI Video Scripts | ClipForge v0.5 |
+| Feature | Typical AI Video Scripts | ClipForge v0.6 |
 | :--- | :--- | :--- |
 | **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+, ~124 kB tarball) |
 | **AI Assistant Native** | Manual CLI memorization | **Built-in `SKILL.md` + `AGENTS.md` for Codex CLI, Claude Code & Cursor** |

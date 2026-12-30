@@ -1,3 +1,4 @@
+import { VERSION } from '../version.mjs';
 /**
  * Millisecond-Precision Multi-Track Timeline IR Builder (v0.3)
  * Produces a deterministic multi-track timeline (video, voice, bgm, sfx, subtitles, overlays)
@@ -197,7 +198,7 @@ export function buildTimeline(storyboard, mediaIndex = null, options = {}) {
   return {
     version: '1.3.0',
     revision: 1,
-    generator: 'ClipForge/0.5.0',
+    generator: 'ClipForge/' + VERSION,
     projectTitle: storyboard.title,
     language: storyboard.language || 'zh',
     templateId: storyboard.templateId,

@@ -1,9 +1,13 @@
+import { VERSION } from '../version.mjs';
+import { createDraftStore } from './drafts.mjs';
+import { installDraftControls } from './draft-controls.mjs';
+
 /**
- * ClipForge Web Studio UI (v0.5 — Minimalist High-Star OSS Aesthetic inspired by Linear / Vercel / shadcn-ui)
+ * ClipForge Web Studio UI (v0.6 — Minimalist High-Star OSS Aesthetic inspired by Linear / Vercel / shadcn-ui)
  * - Clean neutral zinc/slate surface palette, crisp 1px borders, subtle ambient radial glow, zero visual clutter
  * - Unified Mode Switcher (Script / SRT Mode vs. Single-Folder Auto-Edit Mode) — no duplicated path inputs
  * - Zero personal usernames, zero hardcoded drive letters, zero raw engineering debug noise
- * - Full v0.5 workflow: Subject/Person Asset Library, 5-Track Timeline (Video/Voice/Subs/SFX/BGM),
+ * - Full v0.6 workflow: Subject/Person Asset Library, 5-Track Timeline (Video/Voice/Subs/SFX/BGM),
  *   3-Style Hook Switcher, Quality Score Pill, Blueprint (.cfbp.json) Export, Live Multi-Aspect Previewer & Multi-NLE Dispatch
  */
 
@@ -502,7 +506,7 @@ export function renderStudioHtml() {
     <div class="brand">
       <div class="brand-mark">CF</div>
       <span class="brand-title">ClipForge Studio</span>
-      <span class="brand-ver">v0.5.0</span>
+      <span class="brand-ver">v${VERSION}</span>
     </div>
     <div class="topbar-right">
       <span id="pill-engine" class="badge"><i class="dot"></i> 初始化中</span>
@@ -522,6 +526,19 @@ export function renderStudioHtml() {
         <input id="file-upload" type="file" accept=".md,.txt,.srt,.html" style="display:none" />
       </div>
       <div class="panel-bd">
+        <div class="section-lbl" style="margin-top:0">
+          <span>本地草稿</span>
+          <button class="btn btn-sm" id="draft-save" disabled>另存草稿</button>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center">
+          <select id="draft-picker" aria-label="本地草稿" style="min-width:0;flex:1"></select>
+          <button class="btn btn-sm" id="draft-open" disabled>打开</button>
+          <button class="btn btn-sm" id="draft-delete" disabled>删除</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin:6px 0 14px;line-height:1.6">
+          <span id="draft-status" role="status">保存后自动更新此草稿</span><br>
+          仅此浏览器保存脚本、分镜与路径，不复制素材。
+        </div>
         <div class="mode-switch">
           <button class="mode-btn active" data-mode="script">脚本 / 字幕创作</button>
           <button class="mode-btn" data-mode="folder">文件夹自动开剪</button>
@@ -533,6 +550,7 @@ export function renderStudioHtml() {
             <span>快速体验模板</span>
             <span style="font-size:10.5px;color:var(--subtle)">支持拖拽 MD / TXT / SRT</span>
           </div>
+          <button id="try-demo" class="btn btn-sm" style="width:100%;margin-bottom:8px">一键体验 · 无需素材或 API 密钥</button>
           <div id="sample-pills" class="pill-group"></div>
 
           <div id="drop-wrap" class="drop-wrap" style="margin-top:8px">
@@ -807,6 +825,61 @@ export function renderStudioHtml() {
 
     const $ = (id) => document.getElementById(id);
 
+    let drafts;
+    let editsPending = false;
+    document.addEventListener('input', (event) => {
+      if (event.target.matches('[data-idx],[data-dur],[data-motion],#beat-sync,#beat-bpm,#assets-dir')) editsPending = true;
+    });
+
+    async function prepareExport() {
+      if (!editsPending) return;
+      syncEditsFromDom();
+      await rebuildFromState('已同步最新分镜');
+    }
+    function draftSnapshot() {
+      const storyboard = structuredClone(state.storyboard);
+      syncEditsFromDom(storyboard);
+      return {
+        title: String(state.brief.title || storyboard.title || '未命名项目').slice(0, 56),
+        source: $('source-text').value, brief: state.brief, storyboard,
+        assetsDir: $('assets-dir').value.trim(), template: state.selectedTemplate,
+        aspect: state.selectedAspect, subtitleTheme: state.selectedTheme,
+        speechRate: Number($('speech-rate').value), bpm: Number($('beat-bpm').value),
+        beatSync: $('beat-sync').checked, playheadMs: state.playheadMs
+      };
+    }
+
+    async function restoreDraft(draft) {
+      const data = await apiFetch('/api/rebuild', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brief: draft.brief, storyboard: draft.storyboard, assetsDir: draft.assetsDir,
+          aspect: draft.aspect, subtitleTheme: draft.subtitleTheme, beatSync: draft.beatSync, bpm: draft.bpm
+        })
+      });
+      stopPlayback();
+      Object.assign(state, {
+        brief: draft.brief, storyboard: data.storyboard, timeline: data.timeline,
+        quality: data.quality, previews: data.previews, mediaIndex: data.mediaIndex,
+        selectedTemplate: draft.template, selectedAspect: draft.aspect, selectedTheme: draft.subtitleTheme
+      });
+      $('source-text').value = draft.source;
+      $('assets-dir').value = draft.assetsDir;
+      $('beat-sync').checked = draft.beatSync;
+      $('beat-bpm').value = draft.bpm;
+      $('speech-rate').value = draft.speechRate;
+      $('speed-val').textContent = Number(draft.speechRate).toFixed(2) + 'x';
+      $('tpl-active-id').textContent = draft.template;
+      document.querySelector('[data-mode="script"]').click();
+      for (const button of document.querySelectorAll('[data-aspect],[data-theme]')) {
+        button.classList.toggle('active', button.dataset.aspect === draft.aspect || button.dataset.theme === draft.subtitleTheme);
+      }
+      renderTemplateCatalog();
+      renderWorkspace();
+      renderStageAt(draft.playheadMs || 0);
+      if (draft.assetsDir && !data.mediaIndex?.assets?.length) showToast('素材目录为空或不可用，请重新关联素材并重建时间轴');
+    }
+
     function showToast(msg) {
       const el = $('toast');
       el.textContent = msg;
@@ -930,6 +1003,7 @@ export function renderStudioHtml() {
       if (!state.timeline || !state.storyboard) return showToast('请先生成时间轴再调用剪辑软件');
       showToast('正在导出工程并调度 ' + engine + ' ...');
       try {
+        await prepareExport();
         const payload = { brief: state.brief, storyboard: state.storyboard, timeline: state.timeline, engine, launch };
         if (engine === 'custom') {
           payload.customExecutable = $('custom-bin').value.trim();
@@ -947,6 +1021,7 @@ export function renderStudioHtml() {
     }
 
     async function runAutoFolder() {
+      if (drafts && !drafts.flush()) return;
       const workspaceDir = $('auto-folder-path').value.trim();
       if (!workspaceDir) return showToast('请先输入一个包含脚本或素材的本地目录路径');
       stopPlayback();
@@ -965,6 +1040,7 @@ export function renderStudioHtml() {
             bpm: Number($('beat-bpm').value)
           })
         });
+        drafts?.detach();
         state.brief = data.brief;
         state.mediaIndex = data.mediaIndex;
         state.storyboard = data.storyboard;
@@ -1120,19 +1196,19 @@ export function renderStudioHtml() {
       });
     }
 
-    function syncEditsFromDom() {
+    function syncEditsFromDom(target = state.storyboard) {
       if (!state.storyboard) return;
       document.querySelectorAll('[data-idx]').forEach((el) => {
         const i = Number(el.getAttribute('data-idx'));
-        if (state.storyboard.scenes[i]) state.storyboard.scenes[i].narration = el.value.trim();
+        if (target.scenes[i]) target.scenes[i].narration = el.value.trim();
       });
       document.querySelectorAll('[data-dur]').forEach((el) => {
         const i = Number(el.getAttribute('data-dur'));
-        if (state.storyboard.scenes[i]) state.storyboard.scenes[i].estimatedDurationSec = Math.max(1.2, Number(el.value) || 3);
+        if (target.scenes[i]) target.scenes[i].estimatedDurationSec = Math.max(1.2, Number(el.value) || 3);
       });
       document.querySelectorAll('[data-motion]').forEach((el) => {
         const i = Number(el.getAttribute('data-motion'));
-        if (state.storyboard.scenes[i]) state.storyboard.scenes[i].motion = el.value;
+        if (target.scenes[i]) target.scenes[i].motion = el.value;
       });
     }
 
@@ -1232,6 +1308,7 @@ export function renderStudioHtml() {
         card.innerHTML = '<div class="hk-style"><span>' + escapeHtml(hk.style) + '</span><span>应用</span></div><div class="hk-text">' + escapeHtml(hk.narration) + '</div>';
         card.addEventListener('click', () => {
           if (!state.storyboard?.scenes?.[0]) return;
+          syncEditsFromDom();
           state.storyboard.scenes[0].narration = hk.narration;
           state.storyboard.scenes[0].overlayTitle = hk.overlayTitle;
           rebuildFromState('已应用「' + hk.style + '」到第 1 镜');
@@ -1361,6 +1438,8 @@ export function renderStudioHtml() {
         });
       });
 
+      editsPending = false;
+      $('draft-save').disabled = !drafts;
       $('btn-export-top').disabled = false;
       $('btn-rebuild').disabled = false;
       $('btn-add-scene').disabled = false;
@@ -1373,8 +1452,9 @@ export function renderStudioHtml() {
       renderStageAt(0);
     }
 
-    async function runPlan() {
-      const content = $('source-text').value.trim();
+    async function runPlan(sample = null) {
+      if (drafts && !drafts.flush()) return;
+      const content = sample ? sample.content : $('source-text').value.trim();
       if (!content) return showToast('请先粘贴脚本、拖入文件或点击上方快速模板');
       stopPlayback();
       $('btn-plan').disabled = true;
@@ -1384,15 +1464,24 @@ export function renderStudioHtml() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             content,
-            template: state.selectedTemplate,
+            forceOffline: Boolean(sample),
+            template: sample?.recommendedTemplate || state.selectedTemplate,
             aspect: state.selectedAspect,
             subtitleTheme: state.selectedTheme,
             speechRate: Number($('speech-rate').value),
             beatSync: $('beat-sync').checked,
             bpm: Number($('beat-bpm').value),
-            assetsDir: $('assets-dir').value.trim() || undefined
+            assetsDir: sample ? undefined : $('assets-dir').value.trim() || undefined
           })
         });
+        drafts?.detach();
+        if (sample) {
+          $('source-text').value = content;
+          $('assets-dir').value = '';
+          state.selectedTemplate = sample.recommendedTemplate || state.selectedTemplate;
+          $('tpl-active-id').textContent = state.selectedTemplate;
+          renderTemplateCatalog();
+        }
         state.brief = data.brief;
         state.mediaIndex = data.mediaIndex || null;
         state.storyboard = data.storyboard;
@@ -1467,7 +1556,9 @@ export function renderStudioHtml() {
       state.timeline = data.timeline;
       state.quality = data.quality || null;
       state.previews = data.previews || state.previews;
+      state.mediaIndex = data.mediaIndex;
       renderWorkspace();
+      drafts?.changed();
       showToast(msg || '已更新多轨时间轴与字幕');
     }
 
@@ -1475,6 +1566,7 @@ export function renderStudioHtml() {
       if (!state.timeline) return;
       $('btn-export-top').disabled = true;
       try {
+        await prepareExport();
         const data = await apiFetch('/api/export', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1488,7 +1580,8 @@ export function renderStudioHtml() {
       }
     }
 
-    function downloadActiveCode() {
+    async function downloadActiveCode() {
+      try { await prepareExport(); } catch (err) { return showToast(err.message); }
       const content = state.previews[state.activeCodeKey];
       if (!content) return showToast('请先生成时间轴');
       const nameMap = { ass: 'subtitles.ass', srt: 'subtitles.srt', fcpxml: 'timeline.fcpxml', premiereXml: 'premiere-project.xml', ffmpegPs1: 'render.ps1', ffmpegSh: 'render.sh', capcutJson: 'draft_content.json' };
@@ -1514,6 +1607,7 @@ export function renderStudioHtml() {
 
     $('aspect-grid').querySelectorAll('[data-aspect]').forEach((b) => {
       b.addEventListener('click', () => {
+        syncEditsFromDom();
         state.selectedAspect = b.getAttribute('data-aspect');
         $('aspect-grid').querySelectorAll('[data-aspect]').forEach((x) => x.classList.toggle('active', x === b));
         if (state.storyboard) rebuildFromState('已切换画幅为 ' + state.selectedAspect);
@@ -1521,6 +1615,7 @@ export function renderStudioHtml() {
     });
     $('theme-grid').querySelectorAll('[data-theme]').forEach((b) => {
       b.addEventListener('click', () => {
+        syncEditsFromDom();
         state.selectedTheme = b.getAttribute('data-theme');
         $('theme-grid').querySelectorAll('[data-theme]').forEach((x) => x.classList.toggle('active', x === b));
         if (state.storyboard) rebuildFromState('已切换字幕风格');
@@ -1549,7 +1644,19 @@ export function renderStudioHtml() {
       loadLocalFile(e.dataTransfer?.files?.[0]);
     });
 
-    $('btn-plan').addEventListener('click', runPlan);
+    $('btn-plan').addEventListener('click', () => runPlan());
+    $('try-demo').addEventListener('click', async () => {
+      if ((state.storyboard || $('source-text').value.trim()) && !confirm('示例将替换当前工作区。继续吗？')) return;
+      $('try-demo').disabled = true;
+      try {
+        const sample = await apiFetch('/api/sample?id=ai-tool');
+        await runPlan(sample);
+      } catch (err) {
+        showToast('示例加载失败：' + err.message);
+      } finally {
+        $('try-demo').disabled = false;
+      }
+    });
     $('btn-auto-folder').addEventListener('click', runAutoFolder);
     $('btn-refresh-nles').addEventListener('click', async () => {
       state.nles = await apiFetch('/api/engines');
@@ -1560,6 +1667,7 @@ export function renderStudioHtml() {
     async function exportBlueprintFile() {
       if (!state.timeline) return;
       try {
+        await prepareExport();
         const data = await apiFetch('/api/blueprint/extract', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1643,6 +1751,16 @@ export function renderStudioHtml() {
     });
     $('btn-dl-code').addEventListener('click', downloadActiveCode);
 
+    try {
+      const createStore = ${createDraftStore.toString()};
+      const installControls = ${installDraftControls.toString()};
+      drafts = installControls({
+        store: createStore(window.localStorage), state, $, showToast,
+        snapshot: draftSnapshot, restore: restoreDraft
+      });
+    } catch {
+      $('draft-status').textContent = '浏览器存储不可用，仍可剪辑和导出';
+    }
     initStudio();
   </script>
 </body>

@@ -1,3 +1,4 @@
+import { VERSION } from '../version.mjs';
 /**
  * ClipForge Local Web Studio HTTP Server (v0.3 — Auto-Workspace + Subject Analysis + Multi-NLE Bridge)
  * Zero external dependencies:
@@ -296,7 +297,7 @@ export async function createStudioServer(options = {}) {
         const [ffmpeg, whisper] = await Promise.all([probeBinary('ffmpeg'), detectWhisperEngines()]);
         await sendJson(req, res, 200, {
           name: 'ClipForge Studio',
-          version: '0.5.0',
+          version: VERSION,
           ai: { enabled: aiCfg.enabled, model: aiCfg.model, baseUrl: aiCfg.baseUrl },
           ffmpeg,
           whisper
