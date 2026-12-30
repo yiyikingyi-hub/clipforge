@@ -28,11 +28,20 @@ function targetOrientation(aspect) {
   return 'portrait';
 }
 
+function getSceneTerms(scene) {
+  return [
+    ...(scene.visualKeywords || []),
+    ...(scene.highlightWords || []),
+    scene.role || '',
+    scene.bgmMood || ''
+  ].map((t) => String(t).toLowerCase()).filter(Boolean);
+}
+
 /**
  * Score how well a subject-analyzed asset fits a storyboard scene,
  * factoring in A/B-Roll alternation and shot-size progression.
  */
-function scoreAssetForScene(asset, scene, preferredOrient, usageCount, prevClipMeta) {
+function scoreAssetForScene({ asset, assetTags, fileLower }, scene, sceneTerms, preferredOrient, usageCount, prevClipMeta) {
   let score = 0;
   const profile = asset.subjectProfile || {
     hasPerson: false,
@@ -41,16 +50,6 @@ function scoreAssetForScene(asset, scene, preferredOrient, usageCount, prevClipM
     energyLevel: 'medium',
     recommendedRoles: []
   };
-
-  const sceneTerms = [
-    ...(scene.visualKeywords || []),
-    ...(scene.highlightWords || []),
-    scene.role || '',
-    scene.bgmMood || ''
-  ].map((t) => String(t).toLowerCase()).filter(Boolean);
-
-  const assetTags = (asset.tags || []).map((t) => t.toLowerCase());
-  const fileLower = (asset.relativePath || asset.filename || '').toLowerCase();
 
   for (const term of sceneTerms) {
     if (assetTags.some((tag) => tag === term || tag.includes(term) || term.includes(tag))) {
@@ -178,7 +177,13 @@ export function matchAssetsToStoryboard(storyboard, mediaIndex, options = {}) {
   // Ensure every asset has a subjectProfile even if caller passed raw indexMediaDirectory() output
   const allAssets = rawAssets.map((a) => (a.subjectProfile ? a : classifyAssetSubject(a)));
 
-  const visualAssets = allAssets.filter((a) => a.role === 'visual');
+  const visualAssets = allAssets
+    .filter((asset) => asset.role === 'visual')
+    .map((asset) => ({
+      asset,
+      assetTags: (asset.tags || []).map((tag) => tag.toLowerCase()),
+      fileLower: (asset.relativePath || asset.filename || '').toLowerCase()
+    }));
   const bgmAsset = allAssets.find((a) => a.role === 'bgm') || null;
   const voiceoverAsset = allAssets.find((a) => a.role === 'voiceover') || null;
   const sfxAssets = allAssets.filter((a) => a.role === 'sfx');
@@ -189,32 +194,36 @@ export function matchAssetsToStoryboard(storyboard, mediaIndex, options = {}) {
 
   for (const scene of storyboard.scenes || []) {
     if (visualAssets.length > 0) {
-      const ranked = visualAssets
-        .map((asset) => ({
-          asset,
-          score: scoreAssetForScene(asset, scene, preferredOrient, usageCount, prevMeta)
-        }))
-        .sort((a, b) => b.score - a.score);
+      const sceneTerms = getSceneTerms(scene);
+      let winner;
+      let bestScore = -Infinity;
+      for (const candidate of visualAssets) {
+        const score = scoreAssetForScene(candidate, scene, sceneTerms, preferredOrient, usageCount, prevMeta);
+        // Keep the first match on ties, just like the previous stable sort.
+        if (score > bestScore) {
+          winner = candidate.asset;
+          bestScore = score;
+        }
+      }
 
-      const winner = ranked[0];
-      const useIdx = usageCount.get(winner.asset.id) || 0;
-      usageCount.set(winner.asset.id, useIdx + 1);
-      const window = computeClipWindow(winner.asset, scene, useIdx);
+      const useIdx = usageCount.get(winner.id) || 0;
+      usageCount.set(winner.id, useIdx + 1);
+      const window = computeClipWindow(winner, scene, useIdx);
 
       prevMeta = {
-        category: winner.asset.category,
-        shotSize: winner.asset.subjectProfile?.shotSize
+        category: winner.category,
+        shotSize: winner.subjectProfile?.shotSize
       };
 
       assignments.push({
         sceneId: scene.id,
-        sourceType: winner.asset.kind,
-        assetId: winner.asset.id,
-        assetPath: winner.asset.path,
-        relativePath: winner.asset.relativePath,
-        category: winner.asset.category,
-        subjectProfile: winner.asset.subjectProfile,
-        matchScore: winner.score,
+        sourceType: winner.kind,
+        assetId: winner.id,
+        assetPath: winner.path,
+        relativePath: winner.relativePath,
+        category: winner.category,
+        subjectProfile: winner.subjectProfile,
+        matchScore: bestScore,
         inSec: window.inSec,
         outSec: window.outSec,
         palette: PALETTE_BY_MOOD[scene.bgmMood] || PALETTE_BY_MOOD.upbeat
