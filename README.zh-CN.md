@@ -234,7 +234,7 @@ node ./bin/clipforge.mjs auto ./my-shoot-folder \
 
 点击 VIDEO 轨上的镜头，或用键盘选中并确认，输入目标时长（1.2–20 秒）后点击「应用时长」。工作台会重建各轨道并回到该镜头。开启节拍同步时，实际切点可能略有调整。
 
-- 使用 `build --assets <目录> --deep-probe` 和 FFmpeg 检测黑帧区间。优先选择连续无黑帧的片段。若最长可用片段仍不足，FFmpeg 会定格末帧补足时间。全黑素材本身无法提供有效画面。
+- 使用 `build --assets <目录> --deep-probe` 和 FFmpeg 检测黑帧区间。优先选择连续无黑帧的片段。若最长可用片段仍不足，FFmpeg 会定格末帧补足时间。有其他可用画面时会跳过全黑素材。若全部素材都是黑屏，请在导出前更换素材。
 - 开启背景音乐自动压低后，FFmpeg 根据有 `audioPath` 的旁白音频降低背景音量。仅有文案时不会触发。可通过 `set-bgm` 补丁将 `ducking` 设为 `false` 关闭。
 - 同一进程内重复索引素材可复用最多 2,000 条探测记录，通过素材索引的 `summary.cacheHits` 和 `summary.cacheMisses` 查看命中情况。重新启动 CLI 后缓存清空。
 

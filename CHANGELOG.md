@@ -2,7 +2,7 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
-## [0.6.0] - Unreleased
+## [0.6.0] - 2026-12-31
 
 ### Added
 - Try Studio with an offline sample, edit durations directly on the VIDEO track and opt into per-project browser drafts.
@@ -10,7 +10,7 @@ All notable changes to **ClipForge** will be documented in this file.
 - Report media cache hits and misses. Lower music under recorded voices in FFmpeg when ducking is enabled.
 
 ### Changed
-- Select visual matches in one pass, use beat-aligned shot lengths and avoid detected black intervals. FFmpeg holds the last usable frame for short sources.
+- Select visual matches in one pass, use beat-aligned shot lengths and skip fully black sources when alternatives exist and score continuous clean footage. FFmpeg holds the last usable frame for short sources.
 - Preserve grapheme clusters and keep generated subtitles within dense scenes after trimming.
 - Read CLI, Studio and timeline generator versions from package.json.
 

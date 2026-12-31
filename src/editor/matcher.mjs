@@ -41,7 +41,7 @@ function getSceneTerms(scene) {
  * Score how well a subject-analyzed asset fits a storyboard scene,
  * factoring in A/B-Roll alternation and shot-size progression.
  */
-function scoreAssetForScene({ asset, assetTags, fileLower }, scene, sceneTerms, preferredOrient, usageCount, prevClipMeta) {
+function scoreAssetForScene({ asset, assetTags, fileLower, longestClean }, scene, sceneTerms, preferredOrient, usageCount, prevClipMeta) {
   let score = 0;
   const profile = asset.subjectProfile || {
     hasPerson: false,
@@ -94,7 +94,7 @@ function scoreAssetForScene({ asset, assetTags, fileLower }, scene, sceneTerms, 
   else if (asset.orientation === 'unknown') score += 4;
 
   // Duration fit bonus for videos
-  if (asset.kind === 'video' && asset.duration >= scene.estimatedDurationSec) {
+  if (asset.kind === 'video' && longestClean >= scene.estimatedDurationSec) {
     score += 8;
   }
 
@@ -105,16 +105,8 @@ function scoreAssetForScene({ asset, assetTags, fileLower }, scene, sceneTerms, 
   return score;
 }
 
-/**
- * Pick precision in/out slice timestamps for a video asset, avoiding detected black frames.
- */
-function computeClipWindow(asset, scene, useIndex) {
-  const targetDur = Number(scene.estimatedDurationSec || 4.0);
-  if (asset.kind !== 'video') {
-    return { inSec: 0, outSec: targetDur };
-  }
-
-  const totalDur = asset.duration > 0 ? asset.duration : targetDur;
+// Sort and merge detected blackouts once per asset, even across repeated scenes.
+function cleanRanges(asset, totalDur) {
   const black = (asset.visualEvents?.blackFrames || [])
     .filter((b) => b.endSec > b.startSec && b.endSec > 0 && b.startSec < totalDur)
     .sort((a, b) => a.startSec - b.startSec);
@@ -125,8 +117,21 @@ function computeClipWindow(asset, scene, useIndex) {
     cursor = Math.max(cursor, b.endSec);
   }
   if (cursor < totalDur) ranges.push([cursor, totalDur]);
-  // Completely black footage has no alternative slice. Keep the source bounds valid.
-  if (!ranges.length) ranges.push([0, totalDur]);
+  return ranges;
+}
+
+/**
+ * Pick precision in/out slice timestamps for a video asset, avoiding detected black frames.
+ */
+function computeClipWindow(asset, scene, useIndex, preparedRanges) {
+  const targetDur = Number(scene.estimatedDurationSec || 4.0);
+  if (asset.kind !== 'video') {
+    return { inSec: 0, outSec: targetDur };
+  }
+
+  const totalDur = asset.duration > 0 ? asset.duration : targetDur;
+  const ranges = preparedRanges ?? cleanRanges(asset, totalDur);
+  if (!ranges.length) return { inSec: 0, outSec: Math.min(totalDur, targetDur) };
 
   const windowAt = (start, end) => ({
     inSec: Number(start.toFixed(3)),
@@ -173,13 +178,21 @@ export function matchAssetsToStoryboard(storyboard, mediaIndex, options = {}) {
   // Ensure every asset has a subjectProfile even if caller passed raw indexMediaDirectory() output
   const allAssets = rawAssets.map((a) => (a.subjectProfile ? a : classifyAssetSubject(a)));
 
-  const visualAssets = allAssets
+  const candidates = allAssets
     .filter((asset) => asset.role === 'visual')
-    .map((asset) => ({
-      asset,
-      assetTags: (asset.tags || []).map((tag) => tag.toLowerCase()),
-      fileLower: (asset.relativePath || asset.filename || '').toLowerCase()
-    }));
+    .map((asset) => {
+      const ranges = asset.kind === 'video' && asset.duration > 0
+        ? cleanRanges(asset, asset.duration) : null;
+      return {
+        asset, ranges,
+        longestClean: ranges?.reduce((max, [lo, hi]) => Math.max(max, hi - lo), 0),
+        assetTags: (asset.tags || []).map((tag) => tag.toLowerCase()),
+        fileLower: (asset.relativePath || asset.filename || '').toLowerCase()
+      };
+    });
+  // Preserve the original bounded fallback when every source is black.
+  const usable = candidates.filter((candidate) => candidate.ranges?.length !== 0);
+  const visualAssets = usable.length ? usable : candidates;
   const bgmAsset = allAssets.find((a) => a.role === 'bgm') || null;
   const voiceoverAsset = allAssets.find((a) => a.role === 'voiceover') || null;
   const sfxAssets = allAssets.filter((a) => a.role === 'sfx');
@@ -191,20 +204,21 @@ export function matchAssetsToStoryboard(storyboard, mediaIndex, options = {}) {
   for (const scene of storyboard.scenes || []) {
     if (visualAssets.length > 0) {
       const sceneTerms = getSceneTerms(scene);
-      let winner;
+      let selected;
       let bestScore = -Infinity;
       for (const candidate of visualAssets) {
         const score = scoreAssetForScene(candidate, scene, sceneTerms, preferredOrient, usageCount, prevMeta);
         // Keep the first match on ties, just like the previous stable sort.
         if (score > bestScore) {
-          winner = candidate.asset;
+          selected = candidate;
           bestScore = score;
         }
       }
 
+      const winner = selected.asset;
       const useIdx = usageCount.get(winner.id) || 0;
       usageCount.set(winner.id, useIdx + 1);
-      const window = computeClipWindow(winner, scene, useIdx);
+      const window = computeClipWindow(winner, scene, useIdx, selected.ranges);
 
       prevMeta = {
         category: winner.category,

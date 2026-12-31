@@ -106,3 +106,26 @@ test('source windows cover beat-snapped scenes when footage is available', () =>
   assert.equal(clip.outMs - clip.inMs, 2300);
   assert.equal(scenes[0].estimatedDurationSec, 2);
 });
+
+test('prefer usable footage even if overlapping blackouts cover a higher-scoring source', () => {
+  const scenes = [{ id: 's', estimatedDurationSec: 2, visualKeywords: ['City'] }];
+  const blackFrames = [{ startSec: 2, endSec: 4 }, { startSec: 0, endSec: 3 }];
+  const black = { id: 'black', kind: 'video', role: 'visual', duration: 4,
+    subjectProfile: {}, tags: ['city'], visualEvents: { blackFrames } };
+  const clean = { ...black, id: 'clean', tags: [], visualEvents: {} };
+  const assets = [black, clean];
+  const result = matchAssetsToStoryboard({ scenes }, { assets });
+  assert.equal(result.assignments[0].assetId, 'clean');
+  assert.equal(blackFrames[0].startSec, 2);
+  assert.equal(matchAssetsToStoryboard({ scenes }, { assets: [black] }).assignments[0].outSec, 2);
+});
+
+test('duration bonus depends on continuous clean time, not total file length', () => {
+  const scenes = [{ id: 's', estimatedDurationSec: 3 }];
+  const video = { kind: 'video', role: 'visual', duration: 5, subjectProfile: {} };
+  const assets = [
+    { ...video, id: 'split', visualEvents: { blackFrames: [{ startSec: 2, endSec: 3 }] } },
+    { ...video, id: 'continuous' }
+  ];
+  assert.equal(matchAssetsToStoryboard({ scenes }, { assets }).assignments[0].assetId, 'continuous');
+});
