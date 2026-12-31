@@ -2,6 +2,18 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
+## [0.8.0] - 2026-12-31
+
+### Studio 镜头编辑
+- 拖动 VIDEO 轨镜头调整顺序，或聚焦后用 Alt + 左右方向键移动。选中镜头可复制到下一镜。
+- 支持撤销和重做最近 30 次排序、复制、新增和删除操作。撤销移动时保留随后编辑的旁白，重建失败时保留历史。
+- 修复编辑后分镜总时长未刷新的问题。重建会同步更新字幕、旁白和画面时间。
+
+### Studio shot editing
+- Drag VIDEO clips to reorder them or use Alt + Left/Right on a focused clip. Duplicate a shot next to the original.
+- Undo and redo up to 30 structural edits per session. Undoing a move preserves later narration edits. A failed rebuild does not consume history.
+- Recalculate storyboard duration after edits and rebuild the video, voice and subtitle tracks together.
+
 ## [0.7.0] - 2026-12-31
 
 ### Studio 成片预览与下载
