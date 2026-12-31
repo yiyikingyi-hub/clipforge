@@ -46,13 +46,21 @@ With Node.js 20 or newer, run `npm run studio` from this checkout and open the p
 
 Drafts contain script text, storyboard edits, settings and local media paths. Opening one reindexes the media and rebuilds the timeline. Clearing site data removes drafts. Export important work separately and delete drafts on shared devices.
 
+### Preview and download MP4 in Studio
+
+1. Install FFmpeg with libass, libx264 and AAC support. Check `ffmpeg -version` and restart Studio.
+2. Generate a timeline from the sample or local media. In **生成 MP4**, choose **快速** and click **生成视频**. The quick render is 540×960 for portrait or 960×540 for landscape. Use **取消** to cancel.
+3. Check pacing and captions in the player. Select **原尺寸** and render again for the full frame size. Click **下载原尺寸 MP4** before editing or closing the page. A timeline without audio assets has a silent audio track.
+
+Only the current result is retained in the browser. Studio renders locally, one job at a time, with a five-minute timeout. Rebuild expired timelines. For longer projects or systems without FFmpeg, export the project and run the scripts on a machine with FFmpeg.
+
 ## Why ClipForge?
 
 Most automated video tools force you into **multi-GB Python/CUDA stacks**, output **flat slideshows**, and lock you into **uneditable black-box MP4s**.
 
 **ClipForge** is built on pure Node.js (`0` runtime dependencies): drop a folder of raw footage and notes, and get a retention-structured **5-track timeline** ready for **FFmpeg**, **CapCut / Jianying**, **DaVinci Resolve**, **Final Cut Pro**, or **Adobe Premiere Pro**.
 
-| Feature | Typical AI Video Scripts | ClipForge v0.6 |
+| Feature | Typical AI Video Scripts | ClipForge v0.7 |
 | :--- | :--- | :--- |
 | **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+, ~124 kB tarball) |
 | **AI Assistant Native** | Manual CLI memorization | **Built-in `SKILL.md` + `AGENTS.md` for Codex CLI, Claude Code & Cursor** |
