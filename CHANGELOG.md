@@ -2,6 +2,18 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
+## [0.7.0] - 2026-12-31
+
+### Studio 成片预览与下载
+- 在 Studio 里直接生成、播放、下载 MP4，可选快速预览或原尺寸。使用本机 FFmpeg，无需上传素材。
+- 支持取消渲染。编辑分镜后清除旧视频，避免误下载。请在继续编辑前保存需要的版本。
+- 需要支持 libass、libx264 和 AAC 的 FFmpeg。单个任务限时 5 分钟，长片可使用工程导出的脚本。
+
+### Studio MP4 preview and download
+- Render, play and download quick or full-size MP4 files directly in Studio with local FFmpeg.
+- Cancel an active render. Editing a scene clears the previous result, so download any version you want to keep first.
+- Requires FFmpeg with libass, libx264 and AAC support. Use the exported scripts for renders longer than five minutes.
+
 ## [0.6.1] - 2026-12-31
 
 ### 图片切换修复

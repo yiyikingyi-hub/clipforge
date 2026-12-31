@@ -9,6 +9,7 @@ import { VERSION } from '../version.mjs';
  * - Streams live ASS / SRT / FFmpeg / CapCut / FCPXML / Premiere XML previews alongside Timeline IR
  */
 
+import { createMp4Renderer } from './mp4.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -250,6 +251,7 @@ export async function createStudioServer(options = {}) {
   const port = options.port ?? 4173;
   const exportBaseDir = path.resolve(options.exportBaseDir || path.join(process.cwd(), 'clipforge-exports'));
 
+  const mp4 = createMp4Renderer();
   const htmlRawBuf = Buffer.from(renderStudioHtml(), 'utf8');
   const htmlGzipBuf = await gzipAsync(htmlRawBuf, { level: 6 });
 
@@ -440,6 +442,7 @@ export async function createStudioServer(options = {}) {
           mediaIndex: discovered.mediaIndex,
           storyboard,
           timeline,
+          renderId: mp4.remember(timeline),
           previews,
           quality,
           computeMs
@@ -486,7 +489,7 @@ export async function createStudioServer(options = {}) {
         const previews = buildLivePreviews(timeline);
         const quality = inspectTimelineQuality(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
-        await sendJson(req, res, 200, { brief, mediaIndex, storyboard, timeline, previews, quality, computeMs }, startTime);
+        await sendJson(req, res, 200, { brief, mediaIndex, storyboard, timeline, renderId: mp4.remember(timeline), previews, quality, computeMs }, startTime);
         return;
       }
 
@@ -512,7 +515,15 @@ export async function createStudioServer(options = {}) {
         const previews = buildLivePreviews(timeline);
         const quality = inspectTimelineQuality(timeline);
         const computeMs = Number((performance.now() - startTime).toFixed(2));
-        await sendJson(req, res, 200, { storyboard, mediaIndex, timeline, previews, quality, computeMs }, startTime);
+        await sendJson(req, res, 200, { storyboard, mediaIndex, timeline, renderId: mp4.remember(timeline), previews, quality, computeMs }, startTime);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/mp4') {
+        const result = await mp4.serve(await readJsonBody(req), res);
+        if (result && !res.destroyed && !res.headersSent) {
+          await sendJson(req, res, result.status, { error: result.error }, startTime);
+        }
         return;
       }
 

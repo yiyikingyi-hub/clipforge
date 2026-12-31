@@ -269,9 +269,10 @@ function buildShellScript(args, shell) {
 /**
  * Execute an FFmpeg render plan locally.
  * @param {object} plan
+ * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<{ rendered: boolean, outputPath: string, reason?: string, ffmpegBin?: string }>}
  */
-export async function executeFfmpegRender(plan) {
+export async function executeFfmpegRender(plan, options = {}) {
   const probe = await probeBinary('ffmpeg');
   if (!probe.available) {
     return {
@@ -282,7 +283,7 @@ export async function executeFfmpegRender(plan) {
   }
 
   await fs.mkdir(path.dirname(plan.outputPath), { recursive: true });
-  await execFileAsync(probe.bin, plan.args, { timeout: 300000, maxBuffer: 10 * 1024 * 1024 });
+  await execFileAsync(probe.bin, plan.args, { signal: options.signal, timeout: 300000, maxBuffer: 10 * 1024 * 1024 });
   return {
     rendered: true,
     outputPath: plan.outputPath,

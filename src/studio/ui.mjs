@@ -1,3 +1,4 @@
+import { installMp4Controls } from './mp4-controls.mjs';
 import { VERSION } from '../version.mjs';
 import { createDraftStore } from './drafts.mjs';
 import { installDraftControls } from './draft-controls.mjs';
@@ -481,6 +482,12 @@ export function renderStudioHtml() {
     .stage-sub.theme-minimal { background: rgba(9, 9, 11, 0.9); padding: 5px 9px; border-radius: 6px; text-shadow: none; }
     .stage-sub.theme-minimal .hl { color: var(--green); }
 
+    .movie-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .movie-controls select { flex:1; min-width:120px; width:auto; }
+    .movie-controls [hidden], #movie-result[hidden] { display:none; }
+    #movie-status { color:var(--muted); font-size:12px; margin:9px 0 0; line-height:1.5; }
+    #movie-result video { display:block; margin:12px auto; max-height:45vh; width:100%; background:#000; border-radius:8px; }
+    #movie-download { text-decoration:none; width:100%; justify-content:center; }
     .ctrl-bar { display: flex; align-items: center; gap: 7px; margin-top: 12px; }
     .scrubber { flex: 1; accent-color: var(--fg); cursor: pointer; }
     .tc { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 74px; text-align: right; }
@@ -757,8 +764,26 @@ export function renderStudioHtml() {
     <!-- Right Column: Live Stage Monitor -->
     <aside class="stage-col">
       <div class="panel">
+        <div class="panel-hd"><span>生成 MP4</span><span class="badge">本机渲染</span></div>
+        <div class="panel-bd">
+          <div class="movie-controls">
+            <select id="movie-quality" aria-label="MP4 画质">
+              <option value="preview">快速预览</option>
+              <option value="full">原尺寸</option>
+            </select>
+            <button class="btn btn-sm btn-primary" id="movie-render" disabled>生成视频</button>
+            <button class="btn btn-sm" id="movie-cancel" hidden>取消</button>
+          </div>
+          <p id="movie-status" role="status">生成时间轴后，即可在此试听、预览和下载。</p>
+          <div id="movie-result" hidden>
+            <video controls playsinline id="movie-player" aria-label="MP4 成片"></video>
+            <a id="movie-download" class="btn btn-sm btn-primary" download>下载 MP4</a>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
         <div class="panel-hd">
-          <span>实时成片预览</span>
+          <span>分镜预览</span>
           <div style="display:flex;gap:5px">
             <button class="btn btn-sm" id="btn-rate">1.0x</button>
             <button class="btn btn-sm" id="btn-guides">安全区</button>
@@ -825,10 +850,15 @@ export function renderStudioHtml() {
 
     const $ = (id) => document.getElementById(id);
 
+    const installMovies = ${installMp4Controls.toString()};
+    const movie = installMovies({ $, state, prepareExport, stopPlayback });
     let drafts;
     let editsPending = false;
     document.addEventListener('input', (event) => {
-      if (event.target.matches('[data-idx],[data-dur],[data-motion],#beat-sync,#beat-bpm,#assets-dir')) editsPending = true;
+      if (event.target.matches('[data-idx],[data-dur],[data-motion],#beat-sync,#beat-bpm,#assets-dir')) {
+        editsPending = true;
+        movie.invalidate();
+      }
     });
 
     async function prepareExport() {
@@ -875,7 +905,7 @@ export function renderStudioHtml() {
         button.classList.toggle('active', button.dataset.aspect === draft.aspect || button.dataset.theme === draft.subtitleTheme);
       }
       renderTemplateCatalog();
-      renderWorkspace();
+      renderWorkspace(data.renderId);
       renderStageAt(draft.playheadMs || 0);
       if (draft.assetsDir && !data.mediaIndex?.assets?.length) showToast('素材目录为空或不可用，请重新关联素材并重建时间轴');
     }
@@ -1049,7 +1079,7 @@ export function renderStudioHtml() {
         state.previews = data.previews || state.previews;
         $('assets-dir').value = data.workspaceDir;
         $('source-text').value = '# ' + data.brief.title + '\\n\\n' + data.brief.segments.map((s) => s.text).join('\\n');
-        renderWorkspace();
+        renderWorkspace(data.renderId);
         showToast('自动识别完成：发现 ' + (data.mediaIndex?.summary?.total || 0) + ' 个素材并完成 A/B-Roll 编排');
       } catch (err) {
         showToast('自动识别失败: ' + err.message);
@@ -1062,6 +1092,7 @@ export function renderStudioHtml() {
       try {
         const [status, catalog, nles] = await Promise.all([apiFetch('/api/status'), apiFetch('/api/catalog'), apiFetch('/api/engines')]);
         state.catalog = catalog;
+        movie.available(status.ffmpeg.available);
         state.nles = nles;
         renderNlePanel();
 
@@ -1248,7 +1279,8 @@ export function renderStudioHtml() {
       });
     }
 
-    function renderWorkspace() {
+    function renderWorkspace(renderId) {
+      movie.load(renderId);
       const { brief, storyboard, timeline } = state;
       if (!storyboard || !timeline) return;
 
@@ -1488,7 +1520,7 @@ export function renderStudioHtml() {
         state.timeline = data.timeline;
         state.quality = data.quality || null;
         state.previews = data.previews || state.previews;
-        renderWorkspace();
+        renderWorkspace(data.renderId);
         showToast('生成完成 · 爆款分 ' + data.storyboard.viralScore.total + '/100 · 时长 ' + data.timeline.totalDurationSec + 's');
       } catch (err) {
         showToast('编排失败: ' + err.message);
@@ -1557,7 +1589,7 @@ export function renderStudioHtml() {
       state.quality = data.quality || null;
       state.previews = data.previews || state.previews;
       state.mediaIndex = data.mediaIndex;
-      renderWorkspace();
+      renderWorkspace(data.renderId);
       drafts?.changed();
       showToast(msg || '已更新多轨时间轴与字幕');
     }
@@ -1660,6 +1692,7 @@ export function renderStudioHtml() {
     $('btn-auto-folder').addEventListener('click', runAutoFolder);
     $('btn-refresh-nles').addEventListener('click', async () => {
       state.nles = await apiFetch('/api/engines');
+      movie.available(state.nles.engines.ffmpeg.available);
       renderNlePanel();
       showToast('已刷新本机剪辑软件列表');
     });

@@ -207,7 +207,7 @@ export function compileFfmpegPlan(
   powershellScript: string;
 };
 
-export function executeFfmpegRender(plan: ReturnType<typeof compileFfmpegPlan>): Promise<{
+export function executeFfmpegRender(plan: ReturnType<typeof compileFfmpegPlan>, options?: { signal?: AbortSignal }): Promise<{
   rendered: boolean;
   outputPath: string;
   reason?: string;

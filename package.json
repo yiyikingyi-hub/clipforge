@@ -1,6 +1,6 @@
 {
   "name": "clipforge",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Zero-dependency AI video editing & multi-NLE orchestration engine with native Codex/Agent Skill, atomic timeline patch/undo, reusable Blueprints (.cfbp.json), quality auditing, BGM beat-sync, Whisper SRT, and CapCut/DaVinci/Premiere/FFmpeg export.",
   "type": "module",
   "main": "./src/index.mjs",
