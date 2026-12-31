@@ -2,6 +2,16 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
+## [0.6.1] - 2026-12-31
+
+### 图片切换修复
+- 修复 FFmpeg 导出时第一张图片持续过久、遮住后续镜头的问题。平移和缩放现在按分镜时长执行一次。
+- 已经生成的渲染脚本需要重新导出。GIF 等图片输入只使用首帧，如需保留动画请先转为视频。
+
+### Still image timing
+- Fixed an FFmpeg slideshow bug where the first image could outlast its scene and hide later shots. Each pan or zoom now runs once for the intended shot duration.
+- Regenerate previously exported render scripts to pick up this fix. GIFs and other image inputs use their first frame. Convert animated assets to video to preserve motion.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added

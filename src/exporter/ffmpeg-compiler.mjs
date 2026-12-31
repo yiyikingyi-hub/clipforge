@@ -92,9 +92,10 @@ export function compileFfmpegPlan(timeline, options) {
         `[${inputIdx}:v]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=${fps},setsar=1,tpad=stop_mode=clone:stop_duration=${durSec},trim=duration=${durSec},setpts=PTS-STARTPTS,format=yuv420p[${outLabel}]`
       );
     } else if (clip.sourceType === 'image' && clip.assetPath) {
-      inputs.push(['-loop', '1', '-t', String(durSec), '-i', clip.assetPath]);
+      // zoompan generates the entire shot for each input frame. Feed it only the first.
+      inputs.push(['-i', clip.assetPath]);
       const motionExpr = buildImageMotionFilter(clip.motion, width, height, fps, durSec);
-      filterSteps.push(`[${inputIdx}:v]${motionExpr},setsar=1,format=yuv420p[${outLabel}]`);
+      filterSteps.push(`[${inputIdx}:v]trim=end_frame=1,${motionExpr},setsar=1,format=yuv420p[${outLabel}]`);
     } else {
       // Synthetic kinetic dark canvas with accent top/bottom glow bars
       const bg = hexToFfmpegColor(clip.palette?.bg);

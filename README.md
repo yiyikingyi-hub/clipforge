@@ -235,6 +235,7 @@ node ./bin/clipforge.mjs auto ./my-shoot-folder \
 
 Select a VIDEO clip with a click or the keyboard, enter a target duration (1.2–20 seconds) and apply it. Studio rebuilds the tracks and returns to the selected shot. Beat sync can move the final cut.
 
+- For a slideshow, place stills in your assets folder and use `--assets <dir>`. FFmpeg applies the pan or zoom once per shot. Image inputs, including GIFs, use only the first frame. Convert animations to video first to preserve their motion.
 - Use `build --assets <dir> --deep-probe` with FFmpeg to detect black intervals. The matcher prefers uninterrupted footage. If no clean interval is long enough, FFmpeg holds the last frame of the longest clean interval. Fully black sources are skipped when another visual is available. If all sources are black, replace them before export.
 - FFmpeg lowers background music during voice clips with an actual `audioPath` when BGM ducking is enabled. Text alone does not trigger ducking. Use the `set-bgm` patch with `ducking: false` to disable it.
 - Repeated indexing in the same process shares up to 2,000 metadata probes. Check `summary.cacheHits` and `summary.cacheMisses` on the media index. Separate CLI processes start cold.
