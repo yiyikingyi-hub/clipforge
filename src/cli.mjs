@@ -111,7 +111,7 @@ ${c.bold('COMMANDS')}
   ${c.cyan('transcribe <media>')}       Transcribe speech video/audio to timestamped SRT (local Whisper or API)
   ${c.cyan('build <source>')}           Ingest brief/SRT/URL, direct storyboard, build timeline & export all NLE formats
   ${c.cyan('patch <outDir>')}           Apply version-checked incremental ops (trim/split/swap/subtitle/bgm/theme) & resync NLEs
-  ${c.cyan('undo <outDir>')}            Roll back the last N patches cleanly and resync all exported NLE files
+  ${c.cyan('undo <outDir>')}            Roll back patches with --steps N or preview with --dry-run
   ${c.cyan('history <outDir>')}         Inspect patch revision journal for a ClipForge project directory
   ${c.cyan('diff <tlA> <tlB>')}         Show structural diff between two timeline.json files
   ${c.cyan('blueprint <list|extract>')} List built-in styles or extract reusable .cfbp.json from a timeline/video
@@ -276,11 +276,12 @@ export async function runCli(argv) {
   if (command === 'undo') {
     const projectDir = positionals[0];
     if (!projectDir) {
-      console.error(c.red('Error: missing project directory. Usage: clipforge undo <outDir> [--steps 1]'));
+      console.error(c.red('Error: missing project directory. Usage: clipforge undo <outDir> [--steps 1] [--dry-run]'));
       return 1;
     }
-    const steps = flags.steps ? Number(flags.steps) : 1;
-    const res = await undoProjectPatch(projectDir, steps);
+    const rawSteps = flags.steps ?? '1';
+    const steps = /^\d+$/.test(rawSteps) ? Number(rawSteps) : NaN;
+    const res = await undoProjectPatch(projectDir, steps, { dryRun: Object.hasOwn(flags, 'dry-run') });
     if (flags.json) {
       console.log(JSON.stringify(res, null, 2));
       return res.ok ? 0 : 1;
@@ -288,6 +289,11 @@ export async function runCli(argv) {
     if (!res.ok) {
       console.error(c.gold(`\n! ${res.error}\n`));
       return 1;
+    }
+    if (res.dryRun) {
+      console.log(`Undo preview: revision ${res.currentRevision} -> ${res.targetRevision}. No files changed.`);
+      console.log(`Patches: ${res.patchIds.join(', ')}`);
+      return 0;
     }
     console.log(c.green(`\n↺ Rolled back ${res.rolledBackSteps} step(s) -> restored revision ${res.restoredRevision}`));
     console.log(`  Synced NLEs : ${res.syncedFiles.join(', ')}\n`);

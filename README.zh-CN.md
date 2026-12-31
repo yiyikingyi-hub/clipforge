@@ -66,7 +66,7 @@
 
 **ClipForge** 基于纯 Node.js 20+ 构建（**0 第三方运行时依赖**）：只需丢入一个混合素材文件夹，即可自动识别人物、分镜、字幕与音效，产出标准 **5 轨时间轴**，并无缝交付给 **FFmpeg**、**剪映专业版 / CapCut**、**DaVinci Resolve** 或 **Adobe Premiere Pro**。
 
-| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.8 |
+| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.9 |
 | :--- | :--- | :--- |
 | **部署体积与依赖** | 2–5 GB Python + PyTorch | **零运行时依赖**（Node.js 20+，打包仅 ~124 kB） |
 | **AI 编程助手原生协作** | 需手工记忆复杂命令 | **内置 `SKILL.md` + `AGENTS.md`，直接交由 Codex CLI / Claude Code / Cursor 调度** |
@@ -138,8 +138,10 @@ node ./bin/clipforge.mjs undo ./dist-demo --steps 1
 ```bash
 node ./bin/clipforge.mjs inspect ./dist-demo --json
 node ./bin/clipforge.mjs patch ./dist-demo --expected-revision 1 --ops '[{"op":"retime-subtitles","sceneId":"scene-1"}]'
-node ./bin/clipforge.mjs undo ./dist-demo --steps 1
+node ./bin/clipforge.mjs undo ./dist-demo --steps 1 --dry-run --json
 ```
+
+**撤销预览需要 v0.9.0 或更高版本。** 旧版即使加上 `--dry-run` 也可能真的撤销。先核对当前版本 `currentRevision`、目标版本 `targetRevision` 和补丁编号 `patchIds`，确认后去掉 `--dry-run` 再执行。`--steps` 默认为 1，必须是正整数且不能超过历史记录数。遇到 `HISTORY_CONFLICT` 时，请先对照 `clipforge history ./dist-demo` 和 `timeline.json` 检查项目。
 
 ---
 
