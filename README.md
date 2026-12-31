@@ -46,6 +46,12 @@ With Node.js 20 or newer, run `npm run studio` from this checkout and open the p
 
 Drafts contain script text, storyboard edits, settings and local media paths. Opening one reindexes the media and rebuilds the timeline. Clearing site data removes drafts. Export important work separately and delete drafts on shared devices.
 
+### Rearrange shots
+
+- Drag a VIDEO clip to the left or right half of another clip. A gold marker shows the insertion point. Alternatively, focus a clip with Tab and press Alt + Left or Right. The storyboard arrows also work on touch screens.
+- Select a shot and choose **复制镜头** to insert an editable copy immediately after it. The copy has its own narration, duration and motion settings. Rebuilding can rematch footage and snap cuts to beats.
+- **撤销 / 重做** undo and redo the last 30 moves, duplications, additions and deletions. Edited text follows its shot when a move is undone. This history excludes text and duration edits and resets on a new plan, draft restore or page reload. Download any MP4 you want to keep before editing.
+
 ### Preview and download MP4 in Studio
 
 1. Install FFmpeg with libass, libx264 and AAC support. Check `ffmpeg -version` and restart Studio.
@@ -60,7 +66,7 @@ Most automated video tools force you into **multi-GB Python/CUDA stacks**, outpu
 
 **ClipForge** is built on pure Node.js (`0` runtime dependencies): drop a folder of raw footage and notes, and get a retention-structured **5-track timeline** ready for **FFmpeg**, **CapCut / Jianying**, **DaVinci Resolve**, **Final Cut Pro**, or **Adobe Premiere Pro**.
 
-| Feature | Typical AI Video Scripts | ClipForge v0.7 |
+| Feature | Typical AI Video Scripts | ClipForge v0.8 |
 | :--- | :--- | :--- |
 | **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+, ~124 kB tarball) |
 | **AI Assistant Native** | Manual CLI memorization | **Built-in `SKILL.md` + `AGENTS.md` for Codex CLI, Claude Code & Cursor** |

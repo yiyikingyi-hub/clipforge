@@ -498,7 +498,14 @@ export async function createStudioServer(options = {}) {
         const mediaRaw = body.assetsDir ? await indexMediaDirectory(body.assetsDir) : null;
         const mediaIndex = mediaRaw ? await analyzeMediaSubjects(mediaRaw) : body.mediaIndex || null;
         const storyboard = body.storyboard;
-        if (body.brief && storyboard?.scenes) {
+        if (!Array.isArray(storyboard?.scenes) || !storyboard.scenes.length) {
+          await sendJson(req, res, 400, { error: 'At least one scene is required.' }, startTime);
+          return;
+        }
+        const durationMs = storyboard.scenes.reduce((sum, scene) =>
+          sum + Math.max(1200, Math.round((scene.estimatedDurationSec || 3.5) * 1000)), 0);
+        storyboard.totalDurationSec = durationMs / 1000;
+        if (body.brief) {
           storyboard.viralScore = evaluateViralScore(storyboard.scenes, body.brief);
         }
         const beatAnalysis = body.beatSync

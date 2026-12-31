@@ -1,3 +1,5 @@
+import { createSceneEditor, dropPosition } from './scene-edits.mjs';
+import { installSceneControls } from './scene-controls.mjs';
 import { installMp4Controls } from './mp4-controls.mjs';
 import { VERSION } from '../version.mjs';
 import { createDraftStore } from './drafts.mjs';
@@ -312,7 +314,12 @@ export function renderStudioHtml() {
       display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
       border: 1px solid rgba(255,255,255,0.12); transition: filter 0.12s;
     }
-    .tl-clip.v { cursor: pointer; text-align: left; }
+    .tl-clip.v.dragging { opacity: 0.45; }
+    .tl-clip.v.drop-before { box-shadow: inset 3px 0 var(--gold); }
+    .tl-clip.v.drop-after { box-shadow: inset -3px 0 var(--gold); }
+    .shot-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+    .shot-tools span { color:var(--muted); font-size:11px; flex:1; min-width:140px; }
+    .tl-clip.v { cursor: grab; text-align: left; }
     .tl-clip.v[aria-pressed="true"], .tl-clip.v:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
     .tl-edit:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; }
     .tl-edit input { width: 78px; padding: 4px 6px; }
@@ -674,6 +681,11 @@ export function renderStudioHtml() {
           <span id="tl-summary" style="font-family:var(--mono);font-size:11px;color:var(--muted)">0.00s</span>
         </div>
         <div class="panel-bd">
+          <div class="shot-tools">
+            <span>拖动 VIDEO 镜头排序，或选中后按 Alt + ← / →</span>
+            <button class="btn btn-sm" id="shot-undo" disabled title="撤销镜头排序、复制、新增或删除">↶ 撤销</button>
+            <button class="btn btn-sm" id="shot-redo" disabled title="重做镜头操作">↷ 重做</button>
+          </div>
           <div id="timeline-box" class="tl-wrap">
             <div style="color:var(--muted);font-size:12px">等待生成多轨时间轴...</div>
           </div>
@@ -682,6 +694,7 @@ export function renderStudioHtml() {
             <label for="tl-duration">目标时长（秒）</label>
             <input id="tl-duration" type="number" min="1.2" max="20" step="0.001" required />
             <button id="tl-apply" class="btn btn-sm" type="submit">应用时长</button>
+            <button id="shot-copy" class="btn btn-sm" type="button">复制镜头</button>
             <output id="tl-range"></output>
           </form>
         </div>
@@ -852,6 +865,20 @@ export function renderStudioHtml() {
 
     const installMovies = ${installMp4Controls.toString()};
     const movie = installMovies({ $, state, prepareExport, stopPlayback });
+    const scenesUI = (${installSceneControls.toString()})({
+      $, state, showToast, createEditor: ${createSceneEditor.toString()}, dropPosition: ${dropPosition.toString()},
+      snapshot() {
+        const board = structuredClone(state.storyboard);
+        syncEditsFromDom(board);
+        return board;
+      },
+      rebuild: (board) => rebuildFromState('镜头和字幕已同步', board),
+      select(index) {
+        const clip = state.timeline.tracks.video[index];
+        selectShot(clip);
+        renderStageAt(clip.startMs);
+      }
+    });
     let drafts;
     let editsPending = false;
     document.addEventListener('input', (event) => {
@@ -1279,7 +1306,8 @@ export function renderStudioHtml() {
       });
     }
 
-    function renderWorkspace(renderId) {
+    function renderWorkspace(renderId, newProject = true) {
+      if (newProject) scenesUI.reset();
       movie.load(renderId);
       const { brief, storyboard, timeline } = state;
       if (!storyboard || !timeline) return;
@@ -1359,11 +1387,12 @@ export function renderStudioHtml() {
           const rect = lane.getBoundingClientRect();
           renderStageAt(Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * totalMs);
         });
-        (items || []).forEach((it) => {
+        (items || []).forEach((it, index) => {
           const blk = document.createElement(cls === 'v' ? 'button' : 'div');
           if (cls === 'v') {
             blk.type = 'button';
             blk.dataset.shot = it.sceneId;
+            scenesUI.attach(blk, index);
             blk.setAttribute('aria-pressed', 'false');
             blk.setAttribute('aria-label', '编辑镜头 ' + it.sceneId + ' 的时长');
             blk.addEventListener('click', (event) => {
@@ -1379,7 +1408,7 @@ export function renderStudioHtml() {
           const endVal = it.endMs !== undefined ? it.endMs : (it.startMs + (it.durationMs || 800));
           blk.style.left = ((it.startMs / totalMs) * 100).toFixed(2) + '%';
           blk.style.width = Math.max(1.4, ((endVal - it.startMs) / totalMs) * 100).toFixed(2) + '%';
-          blk.title = textFn(it);
+          blk.title = textFn(it) + (cls === 'v' ? ' · 拖动排序，点击编辑' : '');
           blk.textContent = textFn(it);
           lane.appendChild(blk);
         });
@@ -1436,39 +1465,6 @@ export function renderStudioHtml() {
       });
       $('scenes-list').innerHTML = '';
       $('scenes-list').appendChild(scFrag);
-
-      $('scenes-list').querySelectorAll('[data-move-up]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          syncEditsFromDom();
-          const i = Number(btn.getAttribute('data-move-up'));
-          if (i <= 0) return;
-          const arr = state.storyboard.scenes;
-          [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
-          arr.forEach((s, k) => { s.index = k + 1; s.id = 'scene-' + (k + 1); });
-          rebuildFromState('已调整分镜顺序');
-        });
-      });
-      $('scenes-list').querySelectorAll('[data-move-dn]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          syncEditsFromDom();
-          const i = Number(btn.getAttribute('data-move-dn'));
-          const arr = state.storyboard.scenes;
-          if (i >= arr.length - 1) return;
-          [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
-          arr.forEach((s, k) => { s.index = k + 1; s.id = 'scene-' + (k + 1); });
-          rebuildFromState('已调整分镜顺序');
-        });
-      });
-      $('scenes-list').querySelectorAll('[data-del]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          syncEditsFromDom();
-          const arr = state.storyboard.scenes;
-          if (arr.length <= 1) return showToast('至少保留 1 个镜头');
-          arr.splice(Number(btn.getAttribute('data-del')), 1);
-          arr.forEach((s, k) => { s.index = k + 1; s.id = 'scene-' + (k + 1); });
-          rebuildFromState('已删除镜头');
-        });
-      });
 
       editsPending = false;
       $('draft-save').disabled = !drafts;
@@ -1568,7 +1564,7 @@ export function renderStudioHtml() {
       }
     });
 
-    async function rebuildFromState(msg) {
+    async function rebuildFromState(msg, board = state.storyboard) {
       if (!state.storyboard) return;
       stopPlayback();
       const data = await apiFetch('/api/rebuild', {
@@ -1576,7 +1572,7 @@ export function renderStudioHtml() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           brief: state.brief,
-          storyboard: state.storyboard,
+          storyboard: board,
           aspect: state.selectedAspect,
           subtitleTheme: state.selectedTheme,
           beatSync: $('beat-sync').checked,
@@ -1589,7 +1585,7 @@ export function renderStudioHtml() {
       state.quality = data.quality || null;
       state.previews = data.previews || state.previews;
       state.mediaIndex = data.mediaIndex;
-      renderWorkspace(data.renderId);
+      renderWorkspace(data.renderId, false);
       drafts?.changed();
       showToast(msg || '已更新多轨时间轴与字幕');
     }
@@ -1733,16 +1729,15 @@ export function renderStudioHtml() {
     $('btn-rebuild').addEventListener('click', () => { syncEditsFromDom(); rebuildFromState(); });
     $('btn-add-scene').addEventListener('click', () => {
       if (!state.storyboard) return;
-      syncEditsFromDom();
       const idx = state.storyboard.scenes.length + 1;
-      state.storyboard.scenes.push({
+      const scene = {
         id: 'scene-' + idx, index: idx, role: 'insight', beatLabel: 'Custom Shot',
         narration: '补充一个高价值细节或对比案例，进一步提升收藏率！',
         overlayTitle: '', highlightWords: ['高价值', '收藏率'], visualKeywords: ['custom'],
         visualPrompt: 'Clean highlight visual', motion: 'zoom-in', transition: 'cut', bgmMood: 'upbeat',
         estimatedDurationSec: 3.6, sourceRef: null
-      });
-      rebuildFromState('已新增第 ' + idx + ' 镜');
+      };
+      scenesUI.edit({ type: 'insert', index: idx - 1, scene });
     });
     $('btn-play').addEventListener('click', togglePlayback);
     $('btn-guides').addEventListener('click', () => $('stage-viewport').classList.toggle('show-guides'));
