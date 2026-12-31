@@ -129,3 +129,37 @@ test('duration bonus depends on continuous clean time, not total file length', (
   ];
   assert.equal(matchAssetsToStoryboard({ scenes }, { assets }).assignments[0].assetId, 'continuous');
 });
+
+function slideshow(dir) {
+  const video = ['red', 'blue'].map((color, i) => ({
+    sourceType: 'image', assetPath: path.join(dir, color + '.png'),
+    motion: i ? 'pan-right' : 'zoom-in', durationMs: 1000
+  }));
+  return compileFfmpegPlan({
+    totalDurationMs: 2000, aspect: { width: 160, height: 90, fps: 24 }, tracks: { video }
+  }, { outputPath: path.join(dir, 'slides.mp4') });
+}
+
+test('each still feeds exactly one input frame to zoompan', () => {
+  const plan = slideshow('.');
+  assert.ok(!plan.args.includes('-loop'));
+  assert.equal(plan.filterComplex.match(/trim=end_frame=1,/g)?.length, 2);
+  assert.equal(plan.filterComplex.match(/:d=24:s=160x90:fps=24/g)?.length, 2);
+});
+
+test('FFmpeg cuts to the next still at the exact scene boundary', async (t) => {
+  const ff = await probeBinary('ffmpeg');
+  if (!ff.available) return t.skip('FFmpeg unavailable');
+  const dir = await workspace(t);
+  const run = (...args) => execFileSync(ff.bin, ['-loglevel', 'error', ...args], { cwd: dir, timeout: 30000 });
+  for (const color of ['red', 'blue']) {
+    run('-f', 'lavfi', '-i', 'color=c=' + color + ':s=160x90', '-frames:v', '1', color + '.png');
+  }
+  run(...slideshow(dir).args);
+  const pixels = run('-i', 'slides.mp4', '-map', '0:v', '-vf', 'scale=1:1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
+  assert.equal(pixels.length, 48 * 3);
+  for (let frame = 0; frame < 48; frame++) {
+    const red = pixels[frame * 3], blue = pixels[frame * 3 + 2];
+    assert.ok(frame < 24 ? red > blue : blue > red, 'wrong image at frame ' + frame);
+  }
+});
