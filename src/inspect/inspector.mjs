@@ -5,6 +5,7 @@
  * Zero external runtime dependencies.
  */
 
+import { readingLength } from '../editor/subtitle-timing.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
@@ -111,12 +112,35 @@ export function inspectTimelineQuality(timeline) {
     );
   }
 
+  const maxCps = lang === 'zh' ? 9 : 20;
+  const fastSubtitles = [];
+  const invalidSubtitleIds = [];
+  let peakCps = 0;
   let longSubs = 0;
   let subOverlaps = 0;
   for (let i = 0; i < subs.length; i++) {
     const s = subs[i];
+    const id = s.id ?? String(i + 1);
+    if (!Number.isFinite(s.startMs) || !Number.isFinite(s.endMs) || s.startMs < 0 ||
+        s.endMs <= s.startMs || s.endMs > (timeline.totalDurationMs ?? video.at(-1)?.endMs ?? Infinity)) {
+      invalidSubtitleIds.push(id);
+    } else {
+      const cps = readingLength(s.text) * 1000 / (s.endMs - s.startMs);
+      peakCps = Math.max(peakCps, cps);
+      if (cps > maxCps) fastSubtitles.push({ id, startMs: s.startMs, cps: Number(cps.toFixed(2)) });
+    }
     if (String(s.text || '').length > maxSubChars) longSubs++;
     if (i > 0 && s.startMs < subs[i - 1].endMs - 10) subOverlaps++;
+  }
+  if (invalidSubtitleIds.length) {
+    addIssue('error', 'SUBTITLE_BOUNDS',
+      `Invalid or out-of-project subtitle times: ${invalidSubtitleIds.slice(0, 5).join(', ')}.`,
+      'Check manual timestamps or apply retime-subtitles.', 15);
+  }
+  if (fastSubtitles.length) {
+    addIssue('warn', 'SUBTITLE_READING_SPEED',
+      `${fastSubtitles.length} cue(s) exceed ${maxCps} chars/s: ${fastSubtitles.slice(0, 5).map((s) => s.id).join(', ')}.`,
+      'Shorten the text or extend the scene. Use retime-subtitles to redistribute uneven cue times.', 0);
   }
   if (subs.length === 0 && video.length > 0) {
     addIssue('warn', 'NO_SUBTITLES', 'No subtitles present on the timeline.', 'Add narration or run `clipforge transcribe` to generate SRT captions.', 12);
@@ -178,6 +202,7 @@ export function inspectTimelineQuality(timeline) {
       clipCount: video.length,
       avgClipDurationMs,
       subtitleCount: subs.length,
+      subtitleReadability: { maxCps, peakCps: Number(peakCps.toFixed(2)), fastSubtitles, invalidSubtitleIds },
       aRollCount,
       bRollCount,
       beatSyncEnabled,

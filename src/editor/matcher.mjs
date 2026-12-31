@@ -28,11 +28,20 @@ function targetOrientation(aspect) {
   return 'portrait';
 }
 
+function getSceneTerms(scene) {
+  return [
+    ...(scene.visualKeywords || []),
+    ...(scene.highlightWords || []),
+    scene.role || '',
+    scene.bgmMood || ''
+  ].map((t) => String(t).toLowerCase()).filter(Boolean);
+}
+
 /**
  * Score how well a subject-analyzed asset fits a storyboard scene,
  * factoring in A/B-Roll alternation and shot-size progression.
  */
-function scoreAssetForScene(asset, scene, preferredOrient, usageCount, prevClipMeta) {
+function scoreAssetForScene({ asset, assetTags, fileLower, longestClean }, scene, sceneTerms, preferredOrient, usageCount, prevClipMeta) {
   let score = 0;
   const profile = asset.subjectProfile || {
     hasPerson: false,
@@ -41,16 +50,6 @@ function scoreAssetForScene(asset, scene, preferredOrient, usageCount, prevClipM
     energyLevel: 'medium',
     recommendedRoles: []
   };
-
-  const sceneTerms = [
-    ...(scene.visualKeywords || []),
-    ...(scene.highlightWords || []),
-    scene.role || '',
-    scene.bgmMood || ''
-  ].map((t) => String(t).toLowerCase()).filter(Boolean);
-
-  const assetTags = (asset.tags || []).map((t) => t.toLowerCase());
-  const fileLower = (asset.relativePath || asset.filename || '').toLowerCase();
 
   for (const term of sceneTerms) {
     if (assetTags.some((tag) => tag === term || tag.includes(term) || term.includes(tag))) {
@@ -95,7 +94,7 @@ function scoreAssetForScene(asset, scene, preferredOrient, usageCount, prevClipM
   else if (asset.orientation === 'unknown') score += 4;
 
   // Duration fit bonus for videos
-  if (asset.kind === 'video' && asset.duration >= scene.estimatedDurationSec) {
+  if (asset.kind === 'video' && longestClean >= scene.estimatedDurationSec) {
     score += 8;
   }
 
@@ -106,62 +105,63 @@ function scoreAssetForScene(asset, scene, preferredOrient, usageCount, prevClipM
   return score;
 }
 
+// Sort and merge detected blackouts once per asset, even across repeated scenes.
+function cleanRanges(asset, totalDur) {
+  const black = (asset.visualEvents?.blackFrames || [])
+    .filter((b) => b.endSec > b.startSec && b.endSec > 0 && b.startSec < totalDur)
+    .sort((a, b) => a.startSec - b.startSec);
+  const ranges = [];
+  let cursor = 0;
+  for (const b of black) {
+    if (b.startSec > cursor) ranges.push([cursor, b.startSec]);
+    cursor = Math.max(cursor, b.endSec);
+  }
+  if (cursor < totalDur) ranges.push([cursor, totalDur]);
+  return ranges;
+}
+
 /**
  * Pick precision in/out slice timestamps for a video asset, avoiding detected black frames.
  */
-function computeClipWindow(asset, scene, useIndex) {
+function computeClipWindow(asset, scene, useIndex, preparedRanges) {
   const targetDur = Number(scene.estimatedDurationSec || 4.0);
   if (asset.kind !== 'video') {
     return { inSec: 0, outSec: targetDur };
   }
 
-  const totalDur = Math.max(asset.duration || targetDur, targetDur);
+  const totalDur = asset.duration > 0 ? asset.duration : targetDur;
+  const ranges = preparedRanges ?? cleanRanges(asset, totalDur);
+  if (!ranges.length) return { inSec: 0, outSec: Math.min(totalDur, targetDur) };
 
-  // Skip leading black frame if detected
-  let safeFloor = 0;
-  const blackFrames = asset.visualEvents?.blackFrames || [];
-  if (blackFrames.length > 0 && blackFrames[0].startSec <= 0.15) {
-    safeFloor = Math.min(totalDur - 1, blackFrames[0].endSec + 0.05);
-  }
-
-  // 1. Respect timestamped SRT segments
-  if (
-    scene.sourceRef &&
-    typeof scene.sourceRef.startSec === 'number' &&
-    scene.sourceRef.startSec < totalDur - 0.5
-  ) {
-    const inSec = Number(Math.max(safeFloor, scene.sourceRef.startSec).toFixed(3));
-    const outSec = Number(Math.min(totalDur, inSec + targetDur).toFixed(3));
-    return { inSec, outSec };
-  }
-
-  // 2. Use active non-silent segments when available
-  if (Array.isArray(asset.activeSegments) && asset.activeSegments.length > 0) {
-    const seg = asset.activeSegments[useIndex % asset.activeSegments.length];
-    const inSec = Number(Math.max(safeFloor, seg.startSec).toFixed(3));
-    const outSec = Number(Math.min(seg.endSec, inSec + targetDur).toFixed(3));
-    if (outSec - inSec >= 1.0) {
-      return { inSec, outSec };
-    }
-  }
-
-  // 3. Align to detected FFmpeg scene cuts when available
+  const windowAt = (start, end) => ({
+    inSec: Number(start.toFixed(3)),
+    outSec: Number(Math.min(end, start + targetDur).toFixed(3))
+  });
+  const segments = asset.activeSegments || [];
   const cuts = asset.visualEvents?.sceneCutsSec || [];
-  if (cuts.length > 0) {
-    const cutStart = cuts[useIndex % cuts.length];
-    if (cutStart + targetDur <= totalDur) {
-      return { inSec: Number(cutStart.toFixed(3)), outSec: Number((cutStart + targetDur).toFixed(3)) };
-    }
+  const speech = segments.length ? segments[useIndex % segments.length] : null;
+  const preferred = [
+    scene.sourceRef?.startSec,
+    speech && speech.endSec - speech.startSec >= targetDur ? speech.startSec : null,
+    cuts.length ? cuts[useIndex % cuts.length] : null
+  ];
+  // Keep the original timestamp, speech or cut when the full shot fits.
+  for (const start of preferred) {
+    if (!Number.isFinite(start)) continue;
+    const fit = ranges.find(([lo, hi]) => lo <= start && start + targetDur <= hi);
+    if (fit) return windowAt(start, fit[1]);
   }
 
-  // 4. Spread slices across longer B-roll footage
-  const maxStart = Math.max(safeFloor, totalDur - targetDur);
-  const span = Math.max(0, maxStart - safeFloor);
-  const offset = span > 0 ? Math.min(maxStart, safeFloor + ((useIndex * targetDur) % (span + 0.01))) : safeFloor;
-  return {
-    inSec: Number(offset.toFixed(3)),
-    outSec: Number(Math.min(totalDur, offset + targetDur).toFixed(3))
-  };
+  const usable = ranges.filter(([lo, hi]) => hi - lo >= targetDur);
+  if (!usable.length) {
+    // The renderer holds the last clean frame for the remaining scene duration.
+    const [lo, hi] = ranges.reduce((a, b) => b[1] - b[0] > a[1] - a[0] ? b : a);
+    return windowAt(lo, hi);
+  }
+  const [lo, hi] = usable[useIndex % usable.length];
+  const span = hi - lo - targetDur;
+  const offset = Math.floor(useIndex / usable.length) * targetDur;
+  return windowAt(lo + Math.min(span, offset % (span + 0.01)), hi);
 }
 
 /**
@@ -178,7 +178,21 @@ export function matchAssetsToStoryboard(storyboard, mediaIndex, options = {}) {
   // Ensure every asset has a subjectProfile even if caller passed raw indexMediaDirectory() output
   const allAssets = rawAssets.map((a) => (a.subjectProfile ? a : classifyAssetSubject(a)));
 
-  const visualAssets = allAssets.filter((a) => a.role === 'visual');
+  const candidates = allAssets
+    .filter((asset) => asset.role === 'visual')
+    .map((asset) => {
+      const ranges = asset.kind === 'video' && asset.duration > 0
+        ? cleanRanges(asset, asset.duration) : null;
+      return {
+        asset, ranges,
+        longestClean: ranges?.reduce((max, [lo, hi]) => Math.max(max, hi - lo), 0),
+        assetTags: (asset.tags || []).map((tag) => tag.toLowerCase()),
+        fileLower: (asset.relativePath || asset.filename || '').toLowerCase()
+      };
+    });
+  // Preserve the original bounded fallback when every source is black.
+  const usable = candidates.filter((candidate) => candidate.ranges?.length !== 0);
+  const visualAssets = usable.length ? usable : candidates;
   const bgmAsset = allAssets.find((a) => a.role === 'bgm') || null;
   const voiceoverAsset = allAssets.find((a) => a.role === 'voiceover') || null;
   const sfxAssets = allAssets.filter((a) => a.role === 'sfx');
@@ -189,32 +203,37 @@ export function matchAssetsToStoryboard(storyboard, mediaIndex, options = {}) {
 
   for (const scene of storyboard.scenes || []) {
     if (visualAssets.length > 0) {
-      const ranked = visualAssets
-        .map((asset) => ({
-          asset,
-          score: scoreAssetForScene(asset, scene, preferredOrient, usageCount, prevMeta)
-        }))
-        .sort((a, b) => b.score - a.score);
+      const sceneTerms = getSceneTerms(scene);
+      let selected;
+      let bestScore = -Infinity;
+      for (const candidate of visualAssets) {
+        const score = scoreAssetForScene(candidate, scene, sceneTerms, preferredOrient, usageCount, prevMeta);
+        // Keep the first match on ties, just like the previous stable sort.
+        if (score > bestScore) {
+          selected = candidate;
+          bestScore = score;
+        }
+      }
 
-      const winner = ranked[0];
-      const useIdx = usageCount.get(winner.asset.id) || 0;
-      usageCount.set(winner.asset.id, useIdx + 1);
-      const window = computeClipWindow(winner.asset, scene, useIdx);
+      const winner = selected.asset;
+      const useIdx = usageCount.get(winner.id) || 0;
+      usageCount.set(winner.id, useIdx + 1);
+      const window = computeClipWindow(winner, scene, useIdx, selected.ranges);
 
       prevMeta = {
-        category: winner.asset.category,
-        shotSize: winner.asset.subjectProfile?.shotSize
+        category: winner.category,
+        shotSize: winner.subjectProfile?.shotSize
       };
 
       assignments.push({
         sceneId: scene.id,
-        sourceType: winner.asset.kind,
-        assetId: winner.asset.id,
-        assetPath: winner.asset.path,
-        relativePath: winner.asset.relativePath,
-        category: winner.asset.category,
-        subjectProfile: winner.asset.subjectProfile,
-        matchScore: winner.score,
+        sourceType: winner.kind,
+        assetId: winner.id,
+        assetPath: winner.path,
+        relativePath: winner.relativePath,
+        category: winner.category,
+        subjectProfile: winner.subjectProfile,
+        matchScore: bestScore,
         inSec: window.inSec,
         outSec: window.outSec,
         palette: PALETTE_BY_MOOD[scene.bgmMood] || PALETTE_BY_MOOD.upbeat

@@ -5,6 +5,7 @@
  * Zero external runtime dependencies.
  */
 
+import { cueBoundaries, readingLength } from './subtitle-timing.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -26,6 +27,54 @@ function cloneJson(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
+// Manual timestamps in the current patch divide the scene into independent runs.
+function fitSubtitles(subs, win, byText = false) {
+  let start = win.startMs;
+  let from = 0;
+  for (let i = 0; i <= subs.length; i++) {
+    const anchor = subs[i];
+    if (anchor && !anchor._manualTime) continue;
+    if (anchor && (!Number.isSafeInteger(anchor.startMs) || !Number.isSafeInteger(anchor.endMs) ||
+        anchor.startMs < start || anchor.endMs <= anchor.startMs || anchor.endMs > win.endMs)) {
+      throw new RangeError('Manual subtitle timestamps must be ordered and inside their scene.');
+    }
+    const run = subs.slice(from, i);
+    const weights = run.map((s) => byText ? Math.max(3, readingLength(s.text)) : Math.max(1, s.endMs - s.startMs || 1));
+    const ends = cueBoundaries(weights, start, anchor?.startMs ?? win.endMs);
+    for (const [j, sub] of run.entries()) {
+      sub.startMs = j === 0 ? start : ends[j - 1];
+      sub.endMs = ends[j];
+    }
+    start = anchor?.endMs;
+    from = i + 1;
+  }
+}
+
+function retimeSubtitles(tracks, sceneId) {
+  const windows = new Map();
+  for (const clip of tracks.video) {
+    if (sceneId !== undefined && clip.sceneId !== sceneId) continue;
+    const win = windows.get(clip.sceneId);
+    if (win && win.endMs !== clip.startMs) {
+      throw new RangeError('Rejoin separated clips of the same scene before retiming subtitles.');
+    }
+    if (win) win.endMs = clip.endMs;
+    else windows.set(clip.sceneId, { startMs: clip.startMs, endMs: clip.endMs, subs: [] });
+  }
+  let count = 0;
+  for (const sub of tracks.subtitles || []) {
+    if (sceneId !== undefined && sub.sceneId !== sceneId) continue;
+    const win = windows.get(sub.sceneId);
+    if (!win) throw new RangeError('Subtitle has no matching video scene.');
+    delete sub._manualTime;
+    win.subs.push(sub);
+    count++;
+  }
+  if (!count) throw new RangeError('No subtitles found for the requested selection.');
+  for (const win of windows.values()) fitSubtitles(win.subs, win, true);
+  return count;
+}
+
 /**
  * Recalculate contiguous startMs/endMs across videoTrack, and re-align voice/subtitles/overlays
  * anchored to each sceneId when clips are trimmed, split, deleted, or reordered.
@@ -33,11 +82,6 @@ function cloneJson(obj) {
  */
 function reflowTimeline(timeline) {
   const video = timeline.tracks?.video || [];
-  const oldBounds = new Map();
-  for (const clip of video) {
-    oldBounds.set(clip.id, { startMs: clip.startMs, endMs: clip.endMs, durationMs: clip.durationMs });
-  }
-
   let cursorMs = 0;
   const sceneWindow = new Map();
 
@@ -95,27 +139,8 @@ function reflowTimeline(timeline) {
       const subs = grouped.get(sceneId) || [];
       const win = sceneWindow.get(sceneId);
       if (!win || subs.length === 0) continue;
-      const winDur = Math.max(400, win.endMs - win.startMs);
-      const totalOrig = subs.reduce((acc, s) => acc + Math.max(300, (s.endMs || 0) - (s.startMs || 0)), 0) || 1;
-      let subCursor = win.startMs;
-      for (let i = 0; i < subs.length; i++) {
-        const s = subs[i];
-        if (s._manualTime) {
-          rebuiltSubs.push({
-            ...s,
-            startMs: Math.max(0, Math.min(cursorMs - 200, s.startMs)),
-            endMs: Math.max(s.startMs + 200, Math.min(cursorMs, s.endMs))
-          });
-          continue;
-        }
-        const weight = Math.max(300, (s.endMs || 0) - (s.startMs || 0));
-        const dur = i === subs.length - 1
-          ? Math.max(300, win.endMs - subCursor)
-          : Math.max(300, Math.round((weight / totalOrig) * winDur));
-        const end = Math.min(win.endMs, subCursor + dur);
-        rebuiltSubs.push({ ...s, startMs: subCursor, endMs: Math.max(subCursor + 250, end) });
-        subCursor = end;
-      }
+      fitSubtitles(subs, win);
+      rebuiltSubs.push(...subs);
     }
     timeline.tracks.subtitles = rebuiltSubs;
   }
@@ -244,6 +269,10 @@ export function applyTimelinePatch(timeline, request) {
     return -1;
   };
 
+  const timingFailure = (error) => ({
+    ok: false, code: 'INVALID_SUBTITLE_TIMING', error: error.message,
+    receipt: { patchId, ok: false, baseRevision, nextRevision: baseRevision, actor, reason, appliedAt: new Date().toISOString() }
+  });
   let needsReflow = false;
   const appliedOps = [];
 
@@ -259,6 +288,18 @@ export function applyTimelinePatch(timeline, request) {
     }
 
     switch (op.op) {
+      case 'retime-subtitles': {
+        try {
+          if (needsReflow) reflowTimeline(next);
+          needsReflow = false;
+          const count = retimeSubtitles(next.tracks, op.sceneId);
+          appliedOps.push({ op: op.op, sceneId: op.sceneId, count });
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          return timingFailure(error);
+        }
+        break;
+      }
       case 'trim': {
         const idx = findClipIndex(op);
         if (idx === -1) {
@@ -490,7 +531,14 @@ export function applyTimelinePatch(timeline, request) {
     }
   }
 
-  if (needsReflow) reflowTimeline(next);
+  if (needsReflow) {
+    try {
+      reflowTimeline(next);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return timingFailure(error);
+    }
+  }
 
   // Strip internal transient flags from subtitles
   for (const s of next.tracks?.subtitles || []) {

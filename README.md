@@ -36,13 +36,23 @@
 
 ---
 
+## Try a first edit
+
+With Node.js 20 or newer, run `npm run studio` from this checkout and open the printed URL. Choose **一键体验** to build a sample timeline offline. No API key or footage is required. Missing visuals use motion cards. MP4 rendering requires FFmpeg.
+
+1. Select a VIDEO clip to adjust its duration or edit the narration in the storyboard.
+2. Choose **另存草稿** to start autosaving this project in your browser. Return to the same address and port, select the draft and click **打开**.
+3. Choose **导出全套工程** for subtitles and editable projects. If you changed the source script, choose **开始智能剪辑** to generate a new storyboard.
+
+Drafts contain script text, storyboard edits, settings and local media paths. Opening one reindexes the media and rebuilds the timeline. Clearing site data removes drafts. Export important work separately and delete drafts on shared devices.
+
 ## Why ClipForge?
 
 Most automated video tools force you into **multi-GB Python/CUDA stacks**, output **flat slideshows**, and lock you into **uneditable black-box MP4s**.
 
 **ClipForge** is built on pure Node.js (`0` runtime dependencies): drop a folder of raw footage and notes, and get a retention-structured **5-track timeline** ready for **FFmpeg**, **CapCut / Jianying**, **DaVinci Resolve**, **Final Cut Pro**, or **Adobe Premiere Pro**.
 
-| Feature | Typical AI Video Scripts | ClipForge v0.5 |
+| Feature | Typical AI Video Scripts | ClipForge v0.6 |
 | :--- | :--- | :--- |
 | **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+, ~124 kB tarball) |
 | **AI Assistant Native** | Manual CLI memorization | **Built-in `SKILL.md` + `AGENTS.md` for Codex CLI, Claude Code & Cursor** |
@@ -102,6 +112,19 @@ node ./bin/clipforge.mjs patch ./dist-demo \
 
 # 3. Review revision journal or roll back cleanly in one command
 node ./bin/clipforge.mjs history ./dist-demo
+node ./bin/clipforge.mjs undo ./dist-demo --steps 1
+```
+
+### Subtitle timing and readability
+
+`inspect --json` lists fast cues by ID, start time and visible characters per second in
+`quality.metrics.subtitleReadability`. The advisory limits are 9 for Chinese and 20 for other languages, excluding whitespace. Speed alone does not lower the grade. Invalid or out-of-project times fail inspection.
+
+Redistribute existing cues by text length without changing the video or subtitle text. This replaces manual timing within the selection. Omit `sceneId` for the entire project. Use the current revision and a scene ID from `timeline.json`.
+
+```bash
+node ./bin/clipforge.mjs inspect ./dist-demo --json
+node ./bin/clipforge.mjs patch ./dist-demo --expected-revision 1 --ops '[{"op":"retime-subtitles","sceneId":"scene-1"}]'
 node ./bin/clipforge.mjs undo ./dist-demo --steps 1
 ```
 
@@ -209,6 +232,12 @@ node ./bin/clipforge.mjs auto ./my-shoot-folder \
 ---
 
 ## Web Studio
+
+Select a VIDEO clip with a click or the keyboard, enter a target duration (1.2–20 seconds) and apply it. Studio rebuilds the tracks and returns to the selected shot. Beat sync can move the final cut.
+
+- Use `build --assets <dir> --deep-probe` with FFmpeg to detect black intervals. The matcher prefers uninterrupted footage. If no clean interval is long enough, FFmpeg holds the last frame of the longest clean interval. Fully black sources are skipped when another visual is available. If all sources are black, replace them before export.
+- FFmpeg lowers background music during voice clips with an actual `audioPath` when BGM ducking is enabled. Text alone does not trigger ducking. Use the `set-bgm` patch with `ducking: false` to disable it.
+- Repeated indexing in the same process shares up to 2,000 metadata probes. Check `summary.cacheHits` and `summary.cacheMisses` on the media index. Separate CLI processes start cold.
 
 Launch the built-in local Web Studio:
 

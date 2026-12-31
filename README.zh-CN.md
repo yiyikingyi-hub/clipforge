@@ -36,13 +36,23 @@
 
 ---
 
+## 第一次使用
+
+安装 Node.js 20 或更高版本，在项目目录运行 `npm run studio`，打开终端显示的网址。点击 **一键体验**，用内置脚本离线生成时间轴，无需 API 密钥或自备视频。没有素材时，画面使用动态卡片。导出 MP4 需要 FFmpeg。
+
+1. 点击 VIDEO 轨上的镜头调整时长，或在分镜导演台修改旁白。
+2. 点击 **另存草稿**。此后的分镜修改自动保存在当前浏览器。下次使用相同地址和端口打开 Studio，选择草稿并点击 **打开**。
+3. 点击 **导出全套工程** 生成字幕和剪辑工程。若修改了原始脚本，需重新点击 **开始智能剪辑** 才会重新生成分镜。
+
+草稿包含脚本文本、分镜、设置与本机素材路径。恢复时会重新读取素材并重建时间轴。清除浏览器数据会删除草稿，重要项目请另行导出。在共享电脑上使用后，可删除草稿。
+
 ## 为什么做 ClipForge？
 
 大多数自动剪辑工具存在三个核心痛点：**动辄数 GB 的 Python/CUDA 重型环境**、**画面呆板像 PPT**、以及**黑盒渲染出片后无法在专业软件里二次精修**。
 
 **ClipForge** 基于纯 Node.js 20+ 构建（**0 第三方运行时依赖**）：只需丢入一个混合素材文件夹，即可自动识别人物、分镜、字幕与音效，产出标准 **5 轨时间轴**，并无缝交付给 **FFmpeg**、**剪映专业版 / CapCut**、**DaVinci Resolve** 或 **Adobe Premiere Pro**。
 
-| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.5 |
+| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.6 |
 | :--- | :--- | :--- |
 | **部署体积与依赖** | 2–5 GB Python + PyTorch | **零运行时依赖**（Node.js 20+，打包仅 ~124 kB） |
 | **AI 编程助手原生协作** | 需手工记忆复杂命令 | **内置 `SKILL.md` + `AGENTS.md`，直接交由 Codex CLI / Claude Code / Cursor 调度** |
@@ -102,6 +112,18 @@ node ./bin/clipforge.mjs patch ./dist-demo \
 
 # 3. 查看修订日志或一键撤回最近修改
 node ./bin/clipforge.mjs history ./dist-demo
+node ./bin/clipforge.mjs undo ./dist-demo --steps 1
+```
+
+### 字幕重排与阅读速度检查
+
+用 `inspect --json` 查看 `quality.metrics.subtitleReadability`，可按字幕 ID、开始时间和每秒可见字符数定位偏快的字幕。中文超过每秒 9 字、其他语言超过每秒 20 个字符会提示，不计空白字符。速度提示不扣分，时间无效或超出项目范围会导致质检不通过。
+
+以下操作按文本长度重新分配字幕时间，保留画面和字幕原文，会覆盖所选范围内的手动计时。请使用 `timeline.json` 中的当前版本号和分镜 ID。省略 `sceneId` 可处理整个项目。
+
+```bash
+node ./bin/clipforge.mjs inspect ./dist-demo --json
+node ./bin/clipforge.mjs patch ./dist-demo --expected-revision 1 --ops '[{"op":"retime-subtitles","sceneId":"scene-1"}]'
 node ./bin/clipforge.mjs undo ./dist-demo --steps 1
 ```
 
@@ -209,6 +231,12 @@ node ./bin/clipforge.mjs auto ./my-shoot-folder \
 ---
 
 ## Web Studio 工作台
+
+点击 VIDEO 轨上的镜头，或用键盘选中并确认，输入目标时长（1.2–20 秒）后点击「应用时长」。工作台会重建各轨道并回到该镜头。开启节拍同步时，实际切点可能略有调整。
+
+- 使用 `build --assets <目录> --deep-probe` 和 FFmpeg 检测黑帧区间。优先选择连续无黑帧的片段。若最长可用片段仍不足，FFmpeg 会定格末帧补足时间。有其他可用画面时会跳过全黑素材。若全部素材都是黑屏，请在导出前更换素材。
+- 开启背景音乐自动压低后，FFmpeg 根据有 `audioPath` 的旁白音频降低背景音量。仅有文案时不会触发。可通过 `set-bgm` 补丁将 `ducking` 设为 `false` 关闭。
+- 同一进程内重复索引素材可复用最多 2,000 条探测记录，通过素材索引的 `summary.cacheHits` 和 `summary.cacheMisses` 查看命中情况。重新启动 CLI 后缓存清空。
 
 一条命令启动极简深色本地工作台：
 

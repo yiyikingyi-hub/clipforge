@@ -86,9 +86,10 @@ export function compileFfmpegPlan(timeline, options) {
     const outLabel = `v${i}`;
 
     if (clip.sourceType === 'video' && clip.assetPath) {
-      inputs.push(['-ss', String(inSec), '-t', String(durSec), '-i', clip.assetPath]);
+      const sourceSec = clip.outMs > clip.inMs ? Math.min(durSec, (clip.outMs - clip.inMs) / 1000) : durSec;
+      inputs.push(['-ss', String(inSec), '-t', String(sourceSec), '-i', clip.assetPath]);
       filterSteps.push(
-        `[${inputIdx}:v]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=${fps},setsar=1,format=yuv420p[${outLabel}]`
+        `[${inputIdx}:v]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=${fps},setsar=1,tpad=stop_mode=clone:stop_duration=${durSec},trim=duration=${durSec},setpts=PTS-STARTPTS,format=yuv420p[${outLabel}]`
       );
     } else if (clip.sourceType === 'image' && clip.assetPath) {
       inputs.push(['-loop', '1', '-t', String(durSec), '-i', clip.assetPath]);
@@ -126,6 +127,7 @@ export function compileFfmpegPlan(timeline, options) {
   let finalAudioLabel = 'aout';
   const audioInputLabels = [];
 
+  const duck = Boolean(bgmTrack[0]?.assetPath && bgmTrack[0].ducking && voiceClips.length);
   if (voiceClips.length > 0) {
     for (let i = 0; i < voiceClips.length; i++) {
       const vc = voiceClips[i];
@@ -133,9 +135,17 @@ export function compileFfmpegPlan(timeline, options) {
       inputs.push(['-i', vc.audioPath]);
       const delayMs = Math.max(0, Math.round(vc.startMs));
       const label = `vo${i}`;
-      filterSteps.push(`[${idx}:a]adelay=${delayMs}|${delayMs},aresample=48000[${label}]`);
+      filterSteps.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${delayMs}:all=1[${label}]`);
       audioInputLabels.push(`[${label}]`);
     }
+  }
+
+  if (duck) {
+    // Pad the sidechain through the outro so the music survives the last voice clip.
+    const mix = audioInputLabels.length > 1
+      ? `amix=inputs=${audioInputLabels.length}:normalize=0,` : '';
+    filterSteps.push(`${audioInputLabels.join('')}${mix}apad,atrim=duration=${totalSec},asplit=2[voice][key]`);
+    audioInputLabels.splice(0, audioInputLabels.length, '[voice]');
   }
 
   if (bgmTrack.length > 0 && bgmTrack[0].assetPath) {
@@ -144,7 +154,10 @@ export function compileFfmpegPlan(timeline, options) {
     inputs.push(['-stream_loop', '-1', '-t', String(totalSec), '-i', bgm.assetPath]);
     const volDb = bgm.volumeDb ?? -18;
     filterSteps.push(`[${idx}:a]volume=${volDb}dB,afade=t=in:st=0:d=0.8,afade=t=out:st=${Math.max(0, totalSec - 1.2)}:d=1.2,aresample=48000[bgm0]`);
-    audioInputLabels.push('[bgm0]');
+    if (duck) {
+      filterSteps.push('[bgm0][key]sidechaincompress=threshold=0.025:ratio=6:attack=15:release=350[ducked]');
+    }
+    audioInputLabels.push(duck ? '[ducked]' : '[bgm0]');
   }
 
   if (sfxClips.length > 0) {

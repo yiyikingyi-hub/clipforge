@@ -1,5 +1,6 @@
+import { VERSION } from './version.mjs';
 /**
- * ClipForge CLI Orchestrator (v0.5.0)
+ * ClipForge CLI Orchestrator
  * Commands:
  *   clipforge auto <folder>         - Auto-discover script + person/B-roll/BGM/SFX, optional Whisper + beat-sync & invoke NLE
  *   clipforge watch <dir>           - Unattended batch folder watcher for automatic multi-video production
@@ -99,7 +100,7 @@ export function parseArgs(argv) {
 
 function printHelp() {
   console.log(`
-${c.bold(c.gold('ClipForge'))} ${c.dim('v0.5.0')} — AI Agent-Ready Video Engine: Auto-Cut, Patch/Undo, Blueprints, Quality Inspect & Multi-NLE Bridge
+${c.bold(c.gold('ClipForge'))} ${c.dim('v' + VERSION)} — AI Agent-Ready Video Engine: Auto-Cut, Patch/Undo, Blueprints, Quality Inspect & Multi-NLE Bridge
 
 ${c.bold('USAGE')}
   clipforge <command> [options]
@@ -156,7 +157,7 @@ export async function runCli(argv) {
   const { command, positionals, flags } = parseArgs(argv);
 
   if (flags.version || command === 'version') {
-    console.log('clipforge/0.5.0');
+    console.log('clipforge/' + VERSION);
     return 0;
   }
 
@@ -224,7 +225,7 @@ export async function runCli(argv) {
       return 0;
     }
 
-    console.log(c.bold('\nClipForge Environment Doctor (v0.5.0)\n'));
+    console.log(c.bold('\nClipForge Environment Doctor (v' + VERSION + ')\n'));
     console.log(`  Node.js   : ${c.green(process.version)}`);
     console.log(`  FFmpeg    : ${ffmpeg.available ? c.green(ffmpeg.version || ffmpeg.bin) : c.gold('Not in PATH (script & NLE project export still work)')}`);
     console.log(`  FFprobe   : ${ffprobe.available ? c.green(ffprobe.version || ffprobe.bin) : c.gold('Not in PATH (built-in header probe fallback active)')}`);
@@ -394,6 +395,8 @@ export async function runCli(argv) {
     console.log(`  Score       : ${gradeColor(`${report.quality.score}/100 (Grade ${report.quality.grade})`)} | Passed: ${report.quality.passed ? c.green('YES') : c.red('NO')}`);
     console.log(`  Artifacts   : ${report.artifacts.present}/${report.artifacts.total} present`);
     console.log(`  Metrics     : rev ${report.quality.metrics.revision} | ${report.quality.metrics.clipCount} clips | avg ${(report.quality.metrics.avgClipDurationMs / 1000).toFixed(2)}s/cut | ${report.quality.metrics.subtitleCount} subtitles`);
+    const reading = report.quality.metrics.subtitleReadability;
+    console.log(`  Reading     : peak ${reading.peakCps} chars/s | ${reading.fastSubtitles.length} over ${reading.maxCps} chars/s`);
     if (report.quality.issues.length > 0) {
       console.log(c.bold('\n  Findings:'));
       for (const iss of report.quality.issues) {
@@ -718,7 +721,7 @@ export async function runCli(argv) {
     const port = flags.port ? Number(flags.port) : 4173;
     const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
     const studio = await createStudioServer({ host, port });
-    console.log(c.bold(`\n🎬 ClipForge Studio v0.5.0 running at ${c.cyan(studio.url)}`));
+    console.log(c.bold(`\n🎬 ClipForge Studio v${VERSION} running at ${c.cyan(studio.url)}`));
     console.log(c.dim('   Press Ctrl+C to stop the server.\n'));
     await new Promise(() => {});
     return 0;

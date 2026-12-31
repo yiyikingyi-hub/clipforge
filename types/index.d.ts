@@ -72,6 +72,9 @@ export interface MediaIndex {
     videos: number;
     images: number;
     audios: number;
+    indexMs?: number;
+    cacheHits?: number;
+    cacheMisses?: number;
   };
 }
 
@@ -171,7 +174,7 @@ export function ingestFromSource(sourcePathOrUrl: string): Promise<ContentBrief>
 
 export function indexMediaDirectory(
   assetsDir: string,
-  options?: { detectSilence?: boolean; customTags?: Record<string, string[]> }
+  options?: { detectSilence?: boolean; concurrency?: number; customTags?: Record<string, string[]> }
 ): Promise<MediaIndex>;
 
 export function directStoryboard(
@@ -350,7 +353,7 @@ export function startWorkspaceWatcher(
 ): Promise<{ watchDir: string; statePath: string; runScanNow: () => Promise<Array<Record<string, unknown>>>; stop: () => void }>;
 
 export interface TimelinePatchOp {
-  op: 'trim' | 'split' | 'delete-clip' | 'reorder-clips' | 'swap-asset' | 'update-subtitle' | 'set-bgm' | 'set-theme';
+  op: 'trim' | 'split' | 'delete-clip' | 'reorder-clips' | 'swap-asset' | 'update-subtitle' | 'retime-subtitles' | 'set-bgm' | 'set-theme';
   [key: string]: unknown;
 }
 
@@ -414,7 +417,14 @@ export interface QualityInspectionReport {
   score: number;
   grade: 'A' | 'B' | 'C' | 'D';
   passed: boolean;
-  metrics: Record<string, unknown>;
+  metrics: Record<string, unknown> & {
+    subtitleReadability: {
+      maxCps: number;
+      peakCps: number;
+      fastSubtitles: Array<{ id: string; startMs: number; cps: number }>;
+      invalidSubtitleIds: string[];
+    };
+  };
   issues: Array<{ severity: 'error' | 'warn' | 'info'; code: string; message: string }>;
   suggestions: string[];
 }
