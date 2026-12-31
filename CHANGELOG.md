@@ -2,6 +2,13 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
+## [0.9.0] - 2026-12-31
+
+- Preview undo with `clipforge undo <outDir> --dry-run --json` or `undoProjectPatch(dir, steps, { dryRun: true })`. Earlier versions could perform a real undo when given this flag.
+- Reject invalid or excessive step counts and mismatched revision history before writing. Keep the journal intact if export synchronization fails.
+- 撤销前可预览当前版本、目标版本和补丁 ID。旧版会忽略 `--dry-run` 并直接撤销，请先升级。
+- 当步数无效、超出历史范围或版本记录不匹配时停止撤销。导出同步失败时保留撤销日志。
+
 ## [0.8.0] - 2026-12-31
 
 ### Studio 镜头编辑

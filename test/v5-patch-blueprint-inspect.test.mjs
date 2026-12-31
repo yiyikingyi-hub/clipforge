@@ -247,3 +247,48 @@ test('CLI patch/undo/blueprint/inspect and Studio v0.5 API endpoints work end-to
     await fs.rm(outDir, { recursive: true, force: true });
   }
 });
+
+test('undo preview and invalid step counts leave the project untouched', async () => {
+  const { outDir } = await makeSampleBundle();
+  try {
+    const patch = await applyProjectPatch(outDir, { ops: [{ op: 'set-theme', theme: 'minimal-clean' }] });
+    assert.equal(patch.ok, true);
+    const readFiles = () => Promise.all(['timeline.json', '.clipforge/journal.jsonl', 'timeline.fcpxml']
+      .map(name => fs.readFile(path.join(outDir, name), 'utf8')));
+    const before = await readFiles();
+    const undo = (...args) => execFileAsync(process.execPath, [BIN_PATH, 'undo', outDir, ...args, '--json']);
+    const preview = JSON.parse((await undo('--dry-run')).stdout);
+    assert.equal(preview.rolledBackSteps, 0);
+    assert.equal(preview.dryRun, true);
+    assert.equal(preview.currentRevision, 2);
+    assert.equal(preview.targetRevision, 1);
+    assert.deepEqual(preview.patchIds, [patch.receipt.patchId]);
+    for (const args of [[], ['0'], ['-1'], ['1.5'], ['x'], ['2'], ['9007199254740993']]) {
+      await assert.rejects(undo('--steps', ...args), err =>
+        err.code === 1 && JSON.parse(err.stdout).code === 'INVALID_STEPS');
+    }
+    assert.deepEqual(await readFiles(), before);
+    const result = JSON.parse((await undo()).stdout);
+    assert.equal(result.restoredRevision, preview.targetRevision);
+    assert.equal((await listProjectHistory(outDir)).count, 0);
+  } finally {
+    await fs.rm(outDir, { recursive: true, force: true });
+  }
+});
+
+test('undo refuses a timeline from a different patch history', async () => {
+  const { outDir } = await makeSampleBundle();
+  try {
+    const patch = await applyProjectPatch(outDir, { ops: [{ op: 'set-theme', theme: 'minimal-clean' }] });
+    const file = path.join(outDir, 'timeline.json');
+    const changed = JSON.stringify({ ...patch.timeline, lastPatchId: 'another-project' });
+    await fs.writeFile(file, changed);
+    for (const dryRun of [true, false]) {
+      assert.equal((await undoProjectPatch(outDir, 1, { dryRun })).code, 'HISTORY_CONFLICT');
+    }
+    assert.equal(await fs.readFile(file, 'utf8'), changed);
+    assert.equal((await listProjectHistory(outDir)).count, 1);
+  } finally {
+    await fs.rm(outDir, { recursive: true, force: true });
+  }
+});

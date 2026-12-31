@@ -379,8 +379,10 @@ export function applyProjectPatch(
 export function listProjectHistory(projectDir: string): Promise<{ projectDir: string; count: number; entries: Array<Record<string, unknown>> }>;
 export function undoProjectPatch(
   projectDir: string,
-  steps?: number
-): Promise<{ ok: boolean; projectDir: string; rolledBackSteps?: number; restoredRevision?: number; timeline?: TimelineIR; syncedFiles?: string[]; error?: string }>;
+  steps?: number,
+  options?: { dryRun?: boolean }
+): Promise<{ ok: boolean; projectDir: string; dryRun?: boolean; currentRevision?: number;
+  targetRevision?: number; patchIds?: string[]; code?: string; rolledBackSteps?: number; restoredRevision?: number; timeline?: TimelineIR; syncedFiles?: string[]; error?: string }>;
 
 export interface ClipForgeBlueprint {
   schema: 'clipforge.blueprint/1.0';

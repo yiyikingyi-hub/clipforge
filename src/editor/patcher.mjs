@@ -675,20 +675,51 @@ export async function listProjectHistory(projectDir) {
  * Roll back the last N patches on a ClipForge project directory and resync all NLE exports.
  * @param {string} projectDir
  * @param {number} [steps=1]
+ * @param {{dryRun?: boolean}} [options]
  */
-export async function undoProjectPatch(projectDir, steps = 1) {
+export async function undoProjectPatch(projectDir, steps = 1, { dryRun = false } = {}) {
   const absDir = path.resolve(projectDir);
   const history = await listProjectHistory(absDir);
   if (history.count === 0) {
     return { ok: false, error: 'No patch history found to undo.', code: 'EMPTY_HISTORY', projectDir: absDir };
   }
 
-  const safeSteps = Math.max(1, Math.min(history.count, Math.round(Number(steps) || 1)));
-  const targetEntry = history.entries[history.count - safeSteps];
+  if (!Number.isSafeInteger(steps) || steps < 1 || steps > history.count) {
+    return { ok: false, projectDir: absDir, code: 'INVALID_STEPS',
+      error: `Undo requires a whole number of steps between 1 and ${history.count}.` };
+  }
+
+  const selected = history.entries.slice(-steps);
+  const latest = selected.at(-1);
+  const targetEntry = selected[0];
+  const current = JSON.parse(await fs.readFile(path.join(absDir, 'timeline.json'), 'utf8'));
+  const conflict = { ok: false, projectDir: absDir, code: 'HISTORY_CONFLICT',
+    error: 'Timeline and patch history do not match. Check the project directory before undoing.' };
+  if (!latest.patchId || current.lastPatchId !== latest.patchId || current.revision !== latest.nextRevision ||
+      selected.some((entry, i) => entry.nextRevision !== entry.baseRevision + 1 ||
+        (i > 0 && entry.baseRevision !== selected[i - 1].nextRevision))) {
+    return conflict;
+  }
+
   const snapPath = path.join(absDir, HISTORY_DIR_NAME, HISTORY_SUBDIR, targetEntry.snapshotFile);
   const restoredTimeline = JSON.parse(await fs.readFile(snapPath, 'utf8'));
+  const targetRevision = restoredTimeline.revision ?? 1;
+  const previous = history.entries[history.count - steps - 1];
+  if (targetRevision !== targetEntry.baseRevision ||
+      (previous && (previous.nextRevision !== targetRevision || previous.patchId !== restoredTimeline.lastPatchId))) {
+    return conflict;
+  }
 
-  const remaining = history.entries.slice(0, history.count - safeSteps);
+  if (dryRun) {
+    return {
+      ok: true, projectDir: absDir, dryRun: true, rolledBackSteps: 0,
+      currentRevision: current.revision, targetRevision,
+      patchIds: selected.map(entry => entry.patchId)
+    };
+  }
+
+  const synced = await resyncProjectExports(absDir, restoredTimeline);
+  const remaining = history.entries.slice(0, history.count - steps);
   const logPath = path.join(absDir, HISTORY_DIR_NAME, 'journal.jsonl');
   await fs.writeFile(
     logPath,
@@ -696,11 +727,10 @@ export async function undoProjectPatch(projectDir, steps = 1) {
     'utf8'
   );
 
-  const synced = await resyncProjectExports(absDir, restoredTimeline);
   return {
     ok: true,
     projectDir: absDir,
-    rolledBackSteps: safeSteps,
+    rolledBackSteps: steps,
     restoredRevision: restoredTimeline.revision ?? 1,
     timeline: restoredTimeline,
     syncedFiles: synced.updatedFiles

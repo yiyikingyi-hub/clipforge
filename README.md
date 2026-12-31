@@ -66,7 +66,7 @@ Most automated video tools force you into **multi-GB Python/CUDA stacks**, outpu
 
 **ClipForge** is built on pure Node.js (`0` runtime dependencies): drop a folder of raw footage and notes, and get a retention-structured **5-track timeline** ready for **FFmpeg**, **CapCut / Jianying**, **DaVinci Resolve**, **Final Cut Pro**, or **Adobe Premiere Pro**.
 
-| Feature | Typical AI Video Scripts | ClipForge v0.8 |
+| Feature | Typical AI Video Scripts | ClipForge v0.9 |
 | :--- | :--- | :--- |
 | **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+, ~124 kB tarball) |
 | **AI Assistant Native** | Manual CLI memorization | **Built-in `SKILL.md` + `AGENTS.md` for Codex CLI, Claude Code & Cursor** |
@@ -139,8 +139,10 @@ Redistribute existing cues by text length without changing the video or subtitle
 ```bash
 node ./bin/clipforge.mjs inspect ./dist-demo --json
 node ./bin/clipforge.mjs patch ./dist-demo --expected-revision 1 --ops '[{"op":"retime-subtitles","sceneId":"scene-1"}]'
-node ./bin/clipforge.mjs undo ./dist-demo --steps 1
+node ./bin/clipforge.mjs undo ./dist-demo --steps 1 --dry-run --json
 ```
+
+**Undo preview requires v0.9.0 or newer.** Older versions can undo real edits even with `--dry-run`. Check `currentRevision`, `targetRevision` and `patchIds` before removing `--dry-run` to apply. `--steps` defaults to 1 and must be a positive integer within the available history. If you see `HISTORY_CONFLICT`, check `clipforge history ./dist-demo` against `timeline.json` before retrying.
 
 ---
 
