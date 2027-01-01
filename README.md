@@ -66,7 +66,7 @@ Most automated video tools force you into **multi-GB Python/CUDA stacks**, outpu
 
 **ClipForge** is built on pure Node.js (`0` runtime dependencies): drop a folder of raw footage and notes, and get a retention-structured **5-track timeline** ready for **FFmpeg**, **CapCut / Jianying**, **DaVinci Resolve**, **Final Cut Pro**, or **Adobe Premiere Pro**.
 
-| Feature | Typical AI Video Scripts | ClipForge v0.9 |
+| Feature | Typical AI Video Scripts | ClipForge v0.10 |
 | :--- | :--- | :--- |
 | **Runtime Footprint** | 2–5 GB Python + PyTorch/CUDA | **Zero runtime dependencies** (Node.js 20+, ~124 kB tarball) |
 | **AI Assistant Native** | Manual CLI memorization | **Built-in `SKILL.md` + `AGENTS.md` for Codex CLI, Claude Code & Cursor** |
@@ -128,6 +128,8 @@ node ./bin/clipforge.mjs patch ./dist-demo \
 node ./bin/clipforge.mjs history ./dist-demo
 node ./bin/clipforge.mjs undo ./dist-demo --steps 1
 ```
+
+**Preview edits with v0.10.0 or later.** Earlier versions can apply edits even with `--dry-run`. Add `--dry-run --json` to the patch command above and check `diff` and the proposed `timeline`. No files or history are written. To apply, remove `--dry-run` and keep the same `--expected-revision` to catch intervening edits.
 
 ### Subtitle timing and readability
 

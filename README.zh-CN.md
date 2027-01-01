@@ -66,7 +66,7 @@
 
 **ClipForge** 基于纯 Node.js 20+ 构建（**0 第三方运行时依赖**）：只需丢入一个混合素材文件夹，即可自动识别人物、分镜、字幕与音效，产出标准 **5 轨时间轴**，并无缝交付给 **FFmpeg**、**剪映专业版 / CapCut**、**DaVinci Resolve** 或 **Adobe Premiere Pro**。
 
-| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.9 |
+| 能力维度 | 常见自动剪辑脚本 | ClipForge v0.10 |
 | :--- | :--- | :--- |
 | **部署体积与依赖** | 2–5 GB Python + PyTorch | **零运行时依赖**（Node.js 20+，打包仅 ~124 kB） |
 | **AI 编程助手原生协作** | 需手工记忆复杂命令 | **内置 `SKILL.md` + `AGENTS.md`，直接交由 Codex CLI / Claude Code / Cursor 调度** |
@@ -128,6 +128,8 @@ node ./bin/clipforge.mjs patch ./dist-demo \
 node ./bin/clipforge.mjs history ./dist-demo
 node ./bin/clipforge.mjs undo ./dist-demo --steps 1
 ```
+
+**预览剪辑前请升级至 v0.10.0 或更高版本。** 旧版即使加上 `--dry-run` 也可能直接应用修改。给上面的 `patch` 命令加上 `--dry-run --json`，即可查看差异 `diff` 和预期时间轴 `timeline`，不会写入文件或历史。确认后去掉 `--dry-run`，保留原来的 `--expected-revision`，以便发现预览后发生的版本冲突。
 
 ### 字幕重排与阅读速度检查
 
