@@ -110,7 +110,7 @@ ${c.bold('COMMANDS')}
   ${c.cyan('watch <dir>')}              Watch a root folder and auto-edit every new shoot subfolder automatically
   ${c.cyan('transcribe <media>')}       Transcribe speech video/audio to timestamped SRT (local Whisper or API)
   ${c.cyan('build <source>')}           Ingest brief/SRT/URL, direct storyboard, build timeline & export all NLE formats
-  ${c.cyan('patch <outDir>')}           Apply version-checked incremental ops (trim/split/swap/subtitle/bgm/theme) & resync NLEs
+  ${c.cyan('patch <outDir>')}           Apply timeline edits or preview them with --dry-run
   ${c.cyan('undo <outDir>')}            Roll back patches with --steps N or preview with --dry-run
   ${c.cyan('history <outDir>')}         Inspect patch revision journal for a ClipForge project directory
   ${c.cyan('diff <tlA> <tlB>')}         Show structural diff between two timeline.json files
@@ -137,7 +137,7 @@ ${c.bold('OPTIONS (auto / watch / build)')}
       --deep-probe         Enable FFmpeg scene-cut & black-frame avoidance probing
       --launch             Launch the chosen external NLE app after exporting/syncing project
       --render             Render final MP4 immediately with local FFmpeg
-      --dry-run            Preview external NLE invocation without launching/writing to app draft dir
+      --dry-run            Preview patch, undo or external NLE invocation without applying changes
       --custom-bin <exe>   Custom external CLI editor executable (with --engine custom)
       --custom-args <csv>  Comma-separated argument template with {timeline}/{fcpxml}/{capcutDir}
       --tts                Generate scene voiceovers via OpenAI-compatible TTS API
@@ -240,7 +240,7 @@ export async function runCli(argv) {
   if (command === 'patch') {
     const projectDir = positionals[0];
     if (!projectDir) {
-      console.error(c.red('Error: missing project directory. Usage: clipforge patch <outDir> --ops <json> [--file patch.json] [--expected-revision N]'));
+      console.error(c.red('Error: missing project directory. Usage: clipforge patch <outDir> --ops <json> [--file patch.json] [--expected-revision N] [--dry-run]'));
       return 1;
     }
     let payload = null;
@@ -258,7 +258,7 @@ export async function runCli(argv) {
       actor: typeof flags.actor === 'string' ? flags.actor : (payload.actor || 'cli'),
       reason: typeof flags.reason === 'string' ? flags.reason : (payload.reason || 'cli-patch')
     };
-    const res = await applyProjectPatch(projectDir, req);
+    const res = await applyProjectPatch(projectDir, req, { dryRun: Object.hasOwn(flags, 'dry-run') });
     if (flags.json) {
       console.log(JSON.stringify(res, null, 2));
       return res.ok ? 0 : 1;
@@ -267,9 +267,9 @@ export async function runCli(argv) {
       console.error(c.red(`\n✗ Patch rejected [${res.code}]: ${res.error}\n`));
       return 1;
     }
-    console.log(c.green(`\n✓ Patched ${res.projectDir}: rev ${res.receipt.baseRevision} -> ${res.receipt.nextRevision} (${res.receipt.appliedOps.length} op(s))`));
+    console.log(c.green(`\n${res.dryRun ? 'Patch preview' : '✓ Patched'} ${res.projectDir}: rev ${res.receipt.baseRevision} -> ${res.receipt.nextRevision} (${res.receipt.appliedOps.length} op(s))`));
     console.log(`  Duration Δ  : ${res.diff.durationDeltaMs >= 0 ? '+' : ''}${res.diff.durationDeltaMs}ms | Clips: ${res.diff.clipCountBefore} -> ${res.diff.clipCountAfter}`);
-    console.log(`  Synced NLEs : ${res.syncedFiles.join(', ')}\n`);
+    console.log(res.dryRun ? '  No files changed.\n' : `  Synced NLEs : ${res.syncedFiles.join(', ')}\n`);
     return 0;
   }
 

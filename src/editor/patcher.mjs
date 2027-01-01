@@ -616,14 +616,18 @@ export async function resyncProjectExports(projectDir, timeline) {
  * and atomically updating all NLE export files.
  * @param {string} projectDir
  * @param {object} request
+ * @param {{dryRun?: boolean}} [options] Preview the proposed timeline without writing any files.
  */
-export async function applyProjectPatch(projectDir, request) {
+export async function applyProjectPatch(projectDir, request, { dryRun = false } = {}) {
   const absDir = path.resolve(projectDir);
   const timelinePath = path.join(absDir, 'timeline.json');
   const raw = await fs.readFile(timelinePath, 'utf8');
   const currentTimeline = JSON.parse(raw);
 
   const result = applyTimelinePatch(currentTimeline, request);
+  if (dryRun) {
+    return { ...result, projectDir: absDir, dryRun: true, syncedFiles: [] };
+  }
   if (!result.ok) {
     return { ...result, projectDir: absDir };
   }

@@ -2,6 +2,11 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
+## [0.10.0] - 2027-01-01
+
+- Preview edits with `clipforge patch <outDir> --ops '<json>' --dry-run --json` or `applyProjectPatch(dir, request, { dryRun: true })`. Inspect the proposed timeline and diff without changing exports or history. Revision checks still apply. Upgrade first because earlier versions could apply edits despite the flag.
+- 新增剪辑预览。升级后在 `patch` 命令中加入 `--dry-run --json` 可查看预期时间轴与差异，保留版本冲突检查，不写入导出文件或历史记录。旧版可能会忽略该参数并实际修改工程。
+
 ## [0.9.0] - 2026-12-31
 
 - Preview undo with `clipforge undo <outDir> --dry-run --json` or `undoProjectPatch(dir, steps, { dryRun: true })`. Earlier versions could perform a real undo when given this flag.

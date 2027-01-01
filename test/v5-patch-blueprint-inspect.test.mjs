@@ -292,3 +292,43 @@ test('undo refuses a timeline from a different patch history', async () => {
     await fs.rm(outDir, { recursive: true, force: true });
   }
 });
+
+test('patch dry-run previews edits without creating history or changing exports', async () => {
+  const { outDir } = await makeSampleBundle();
+  try {
+    const readProject = async () => {
+      const files = {};
+      for (const entry of await fs.readdir(outDir, { recursive: true })) {
+        const file = path.join(outDir, entry);
+        files[entry] = (await fs.stat(file)).isFile() ? await fs.readFile(file) : null;
+      }
+      return files;
+    };
+    const before = await readProject();
+    const ops = [{ op: 'trim', clipId: 'v-1', durationMs: 2000 }];
+    const preview = (...args) => execFileAsync(process.execPath,
+      [BIN_PATH, 'patch', outDir, '--ops', JSON.stringify(ops), '--dry-run', ...args]);
+    const result = JSON.parse((await preview('--expected-revision', '1', '--json')).stdout);
+    assert.equal(result.dryRun, true);
+    assert.equal(result.receipt.nextRevision, 2);
+    assert.equal(result.timeline.tracks.video[0].durationMs, 2000);
+    assert.deepEqual(result.syncedFiles, []);
+    assert.equal(result.snapshotFile, undefined);
+    assert.match((await preview()).stdout, /No files changed/);
+    await assert.rejects(preview('--expected-revision', '9', '--json'), err =>
+      err.code === 1 && JSON.parse(err.stdout).code === 'REVISION_CONFLICT');
+    assert.deepEqual(await readProject(), before);
+
+    const applied = await applyProjectPatch(outDir, { ops, expectedRevision: 1 });
+    assert.equal(applied.ok, true);
+    assert.deepEqual(applied.diff, result.diff);
+    const after = await readProject();
+    const next = await applyProjectPatch(outDir, {
+      ops: [{ op: 'set-theme', theme: 'minimal-clean' }]
+    }, { dryRun: true });
+    assert.equal(next.dryRun, true);
+    assert.deepEqual(await readProject(), after);
+  } finally {
+    await fs.rm(outDir, { recursive: true, force: true });
+  }
+});

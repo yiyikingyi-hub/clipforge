@@ -374,8 +374,9 @@ export function diffTimelines(before: TimelineIR, after: TimelineIR): Record<str
 export function resyncProjectExports(projectDir: string, timeline: TimelineIR): Promise<{ outputDir: string; updatedFiles: string[] }>;
 export function applyProjectPatch(
   projectDir: string,
-  request: { expectedRevision?: number; actor?: string; reason?: string; ops: TimelinePatchOp[] }
-): Promise<TimelinePatchResult & { projectDir: string; snapshotFile?: string; syncedFiles?: string[] }>;
+  request: { expectedRevision?: number; actor?: string; reason?: string; ops: TimelinePatchOp[] },
+  options?: { dryRun?: boolean }
+): Promise<TimelinePatchResult & { projectDir: string; dryRun?: boolean; snapshotFile?: string; syncedFiles?: string[] }>;
 export function listProjectHistory(projectDir: string): Promise<{ projectDir: string; count: number; entries: Array<Record<string, unknown>> }>;
 export function undoProjectPatch(
   projectDir: string,
