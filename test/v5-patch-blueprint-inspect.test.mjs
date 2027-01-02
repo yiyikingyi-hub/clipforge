@@ -332,3 +332,42 @@ test('patch dry-run previews edits without creating history or changing exports'
     await fs.rm(outDir, { recursive: true, force: true });
   }
 });
+
+test('trim rejects malformed or inverted source ranges before writing any part of a patch', async () => {
+  const { outDir, timeline } = await makeSampleBundle();
+  try {
+    const before = await fs.readFile(path.join(outDir, 'timeline.json'));
+    const end = timeline.tracks.video[0].outMs;
+    for (const fields of [
+      { durationMs: 'oops' }, { durationMs: null }, { durationMs: 0 },
+      { inMs: false }, { inMs: -1 }, { outMs: ' ' }, { outMs: '1e999' },
+      { inMs: end + 1 }, { inMs: end - 100 }, { inMs: 500, outMs: 400 },
+      { inMs: Number.MAX_SAFE_INTEGER, durationMs: 500 }
+    ]) {
+      const request = { ops: [
+        { op: 'set-theme', theme: 'minimal-clean' },
+        { op: 'trim', clipId: 'v-1', ...fields }
+      ] };
+      for (const dryRun of [true, false]) {
+        const result = await applyProjectPatch(outDir, request, { dryRun });
+        assert.equal(result.code, 'INVALID_OP', JSON.stringify(fields));
+        assert.equal(result.receipt.nextRevision, 1);
+      }
+    }
+    assert.deepEqual(await fs.readFile(path.join(outDir, 'timeline.json')), before);
+    await assert.rejects(fs.stat(path.join(outDir, '.clipforge')), { code: 'ENOENT' });
+
+    for (const [fields, expected] of [
+      [{ inMs: end - 400 }, [end - 400, end, 400]],
+      [{ inMs: '100', outMs: 900 }, [100, 900, 800]],
+      [{ inMs: 50, durationMs: 200 }, [50, 450, 400]]
+    ]) {
+      const result = applyTimelinePatch(timeline, { ops: [{ op: 'trim', clipId: 'v-1', ...fields }] });
+      assert.equal(result.ok, true);
+      const clip = result.timeline.tracks.video[0];
+      assert.deepEqual([clip.inMs, clip.outMs, clip.durationMs], expected);
+    }
+  } finally {
+    await fs.rm(outDir, { recursive: true, force: true });
+  }
+});

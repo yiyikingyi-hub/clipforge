@@ -131,6 +131,8 @@ node ./bin/clipforge.mjs undo ./dist-demo --steps 1
 
 **Preview edits with v0.10.0 or later.** Earlier versions can apply edits even with `--dry-run`. Add `--dry-run --json` to the patch command above and check `diff` and the proposed `timeline`. No files or history are written. To apply, remove `--dry-run` and keep the same `--expected-revision` to catch intervening edits.
 
+For `trim`, use non-negative source times in milliseconds. For example, `"inMs": 500, "outMs": 2500` selects two seconds. When changing only `inMs`, leave at least 400 ms before the existing out-point. Invalid times reject the entire patch with `INVALID_OP`.
+
 ### Subtitle timing and readability
 
 `inspect --json` lists fast cues by ID, start time and visible characters per second in

@@ -311,22 +311,35 @@ export function applyTimelinePatch(timeline, request) {
           };
         }
         const clip = next.tracks.video[idx];
-        if (op.inMs !== undefined) clip.inMs = Math.max(0, Math.round(Number(op.inMs)));
-        if (op.outMs !== undefined) clip.outMs = Math.max(clip.inMs + 400, Math.round(Number(op.outMs)));
-        if (op.durationMs !== undefined) {
-          const newDur = Math.max(400, Math.round(Number(op.durationMs)));
-          clip.durationMs = newDur;
-          clip.outMs = (clip.inMs || 0) + newDur;
-        } else if (op.inMs !== undefined || op.outMs !== undefined) {
-          clip.durationMs = Math.max(400, (clip.outMs || 0) - (clip.inMs || 0));
-        } else {
-          return {
-            ok: false,
-            error: 'trim requires durationMs, inMs, or outMs.',
-            code: 'INVALID_OP',
-            receipt: { patchId, ok: false, baseRevision, nextRevision: baseRevision, actor, reason, appliedAt: new Date().toISOString() }
-          };
+        const rejectTrim = (error) => ({
+          ok: false, error, code: 'INVALID_OP',
+          receipt: { patchId, ok: false, baseRevision, nextRevision: baseRevision, actor, reason, appliedAt: new Date().toISOString() }
+        });
+        const fields = ['inMs', 'outMs', 'durationMs'].filter(key => op[key] !== undefined);
+        if (!fields.length) return rejectTrim('trim requires durationMs, inMs, or outMs.');
+        for (const key of fields) {
+          const raw = op[key];
+          const value = typeof raw === 'string' && raw.trim() ? Number(raw) : raw;
+          if (!Number.isFinite(value) || value < 0 || !Number.isSafeInteger(Math.round(value))) {
+            return rejectTrim(`trim requires a valid non-negative millisecond value for ${key}.`);
+          }
         }
+
+        const start = Math.round(op.inMs ?? clip.inMs ?? 0);
+        const end = Math.round(op.outMs ?? clip.outMs);
+        if (op.outMs !== undefined && end <= start) return rejectTrim('trim requires outMs after inMs.');
+        if (op.durationMs !== undefined && Math.round(op.durationMs) <= 0) {
+          return rejectTrim('trim requires a positive durationMs.');
+        }
+        // Moving only the in-point must preserve the existing out-point.
+        if (op.durationMs === undefined && op.outMs === undefined && end - start < 400) {
+          return rejectTrim('trim must leave at least 400ms before the current out-point.');
+        }
+        const duration = Math.max(400, Math.round(op.durationMs ?? (end - start)));
+        if (!Number.isSafeInteger(start + duration)) return rejectTrim('trim source range is invalid.');
+        clip.inMs = start;
+        clip.outMs = start + duration;
+        clip.durationMs = duration;
         needsReflow = true;
         appliedOps.push({ op: 'trim', clipId: clip.id, durationMs: clip.durationMs });
         break;

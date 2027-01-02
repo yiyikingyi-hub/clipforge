@@ -2,6 +2,11 @@
 
 All notable changes to **ClipForge** will be documented in this file.
 
+## [0.10.1] - 2027-01-02
+
+- Fixed trim operations that could save null or reversed source timestamps. Preview and apply now reject invalid values before writing files. Moving only the in-point must leave at least 400 ms before the existing out-point.
+- 修复裁剪可能写入空时间戳或颠倒素材入点与出点的问题。预览和应用均会在写入前拒绝无效参数。仅移动入点时，须在原出点前保留至少 400 毫秒。
+
 ## [0.10.0] - 2027-01-01
 
 - Preview edits with `clipforge patch <outDir> --ops '<json>' --dry-run --json` or `applyProjectPatch(dir, request, { dryRun: true })`. Inspect the proposed timeline and diff without changing exports or history. Revision checks still apply. Upgrade first because earlier versions could apply edits despite the flag.

@@ -131,6 +131,8 @@ node ./bin/clipforge.mjs undo ./dist-demo --steps 1
 
 **预览剪辑前请升级至 v0.10.0 或更高版本。** 旧版即使加上 `--dry-run` 也可能直接应用修改。给上面的 `patch` 命令加上 `--dry-run --json`，即可查看差异 `diff` 和预期时间轴 `timeline`，不会写入文件或历史。确认后去掉 `--dry-run`，保留原来的 `--expected-revision`，以便发现预览后发生的版本冲突。
 
+`trim` 的入点和出点使用非负的素材时间（毫秒）。例如 `"inMs": 500, "outMs": 2500` 会截取两秒。只修改 `inMs` 时，须在原出点前保留至少 400 毫秒。时间参数无效时会返回 `INVALID_OP`，整批修改均不写入。
+
 ### 字幕重排与阅读速度检查
 
 用 `inspect --json` 查看 `quality.metrics.subtitleReadability`，可按字幕 ID、开始时间和每秒可见字符数定位偏快的字幕。中文超过每秒 9 字、其他语言超过每秒 20 个字符会提示，不计空白字符。速度提示不扣分，时间无效或超出项目范围会导致质检不通过。
